@@ -20,6 +20,20 @@ Stručné shrnutí jednotlivých cvičení – důležité příkazy, šablony p
 
 Během cvičení tvořím projekt Dayvoice, aplikaci pro hlasové poznámky s automatickým AI přepisem, chytrým shrnutím a denními přehledy. Najdete ji na [github.com/pesout/dayvoice](https://github.com/pesout/dayvoice).
 
-## Materiály z přednášek
+## Přednášky
 
 [github.com/Alzpeta/AIBR_Prednasky](https://github.com/Alzpeta/AIBR_Prednasky)
+
+## Další materiály
+
+### Právní přehled
+
+- [https://aibridge.pef.czu.cz/law](https://aibridge.pef.czu.cz/law) (přístup pouze s heslem)
+
+### Provoz aplikace
+
+- [data/provoz.md](Playbook pro provoz webové aplikace)
+
+### Tvorba prezentací
+
+- [data/presentations.md](Instrukce pro agenta pro generování prezentace z repozitáře)
