@@ -32,8 +32,8 @@ Během cvičení tvořím projekt Dayvoice, aplikaci pro hlasové poznámky s au
 
 ### Provoz aplikace
 
-- [data/provoz.md](Playbook pro provoz webové aplikace)
+- [Playbook pro provoz webové aplikace](data/provoz.md)
 
 ### Tvorba prezentací
 
-- [data/presentations.md](Instrukce pro agenta pro generování prezentace z repozitáře)
+- [Instrukce pro agenta pro generování prezentace z repozitáře](data/presentations.md)
