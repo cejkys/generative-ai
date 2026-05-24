@@ -165,7 +165,7 @@ Existují dvě rozumné cesty. Liší se hlavně mírou kontroly versus mírou p
 | Cena (květen 2026) | od ~100 Kč/měs | od ~117 Kč/měs |
 | HTTPS a doména | nakonfigurujete přes Traefik podle [cv6](cviceni6.md) | v ceně, automaticky |
 | Migrace z kurzového VPS | zopakujete celé [cv6](cviceni6.md) na novém serveru | jedna úprava `docker-compose.yml` |
-| Codex / Claude Code přímo na serveru | ano, stejně jako v kurzu | spíš ne, nastavení se dělá spíše lokálně |
+| Codex přímo na serveru | ano, stejně jako v kurzu | spíš ne, nastavení se dělá lokálně |
 | Pro koho | kdo chce mít kontrolu jako v kurzu, případně si přenést i [n8n](cviceni7.md) nebo [RAG](cviceni11.md) | kdo chce co nejmíň údržby a má jen hlavní aplikaci |
 
 V této lekci popíšeme **obě cesty** -- vyberete si jednu podle toho, jak chcete dál pokračovat. Není problém zkusit i jiné služby (DigitalOcean, Railway, Fly.io a další) -- princip migrace zůstává stejný a Codex vám pomůže s adaptací konfigurace na konkrétní platformu. Nebojte se to konzultovat na cvičení nebo s AI.
@@ -223,7 +223,7 @@ Když projedete cv6 sekce 2--12, máte aplikaci běžící. **Jediný rozdíl** 
 
 #### 5.4) Co cv6 vynechalo a teď je dobré doplnit
 
-Kurzový VPS měl pár věcí předpřipravených, které na vlastním serveru chybí. Žádná není kriticky nutná, ale doporučujeme všechny doplnit -- na produkčním serveru, který poběží roky bez vás, se to vrátí. Spusťte v Codexu:
+Kurzový VPS měl pár věcí předpřipravených, které na vlastním serveru chybí: **firewall** (povolit jen SSH/HTTP/HTTPS), **swap** (záložní paměť pro špičky, ať server neumře při dočasném nedostatku RAM) a **fail2ban** (po několika neúspěšných SSH přihlášeních zablokuje útočníkovu IP). Žádná z nich není kriticky nutná, ale na serveru, který poběží roky bez vás, se to vrátí. Spusťte v Codexu:
 
 ```
 Nakonfiguruj na tomhle serveru tři základní věci pro dlouhodobý provoz:
@@ -246,15 +246,15 @@ s tím, co je nakonfigurováno.
 
 ### 6) Varianta B -- Roští Stack
 
-[Roští Stack](https://rosti.cz) je český hosting postavený přímo na `docker-compose.yml`. Provozovatel vám dá běhové prostředí, vy mu dáte compose soubor a `.env` -- nemusíte řešit OS, Docker démon, Traefik ani Let's Encrypt (Roští má vlastní reverse proxy s automatickým HTTPS). Cena startuje na 97 Kč měsíčně bez DPH (~117 Kč s DPH) a je k dispozici free trial. Oficiální dokumentace: <https://docs.rosti.cz/cs/stacks/quickstart/>.
+[Roští Stack](https://rosti.cz) je český hosting postavený přímo na `docker-compose.yml`. Provozovatel vám dá běhové prostředí, vy mu dáte compose soubor a `.env` -- nemusíte řešit OS, Docker démon ani HTTPS (Roští si vlastní obdobu Traefiku včetně Let's Encrypt řeší samo a nelze ji vypnout). Cena startuje na 97 Kč měsíčně bez DPH (~117 Kč s DPH); pro Stacky není free trial, ale Roští má trvale zdarma sdílenou DB službu s limity. Oficiální dokumentace: <https://docs.rosti.cz/cs/stacks/quickstart/>.
 
 #### 6.1) Účet a první Stack
 
 1. Registrace na <https://admin.rosti.cz>.
-2. V admin panelu vytvořte nový **Stack** (free trial). Dostanete:
+2. V admin panelu vytvořte nový **Stack**. Dostanete:
    - automatickou subdoménu typu `<nazev-stacku>-<id>.rostiapp.cz` s platným HTTPS
-   - **Compose** tab -- editor `docker-compose.yml` přímo v prohlížeči
-   - **Config** tab -- editor `.env` proměnných (vyplníte je tady, ne v souboru)
+   - **Compose** tab -- editor `docker-compose.yml` a `.env` přímo v prohlížeči (samostatný "Config" tab Roští nemá -- `.env` se edituje tady jako další soubor)
+   - **Info / System / Přístup / Proxy** taby -- stav, SSH/web terminál, přihlašovací údaje, vlastní domény
    - **Registry** tab -- pokud potřebujete pull z private registry (jinak veřejné image z Docker Hubu fungují bez konfigurace)
 
 #### 6.2) Instalace `rosticli` lokálně
@@ -285,29 +285,34 @@ Připrav docker-compose.yml a Dockerfile(y) pro nasazení na Roští Stack
 podle docs.rosti.cz/cs/stacks/quickstart/. Konkrétně:
 
 1. Odstraň službu `traefik` a všechny Traefik labels (`traefik.*`)
-   ze služeb frontend i backend. Roští má vlastní Traefik vestavěný.
+   ze služeb frontend i backend. Roští má vlastní vestavěnou reverse
+   proxy s HTTPS, kterou nelze vypnout.
 
-2. Každou web službu označ podle Roští dokumentace tak, aby byla
-   dostupná na automatické subdoméně Stacku. Vlastní doménu napojíme
-   až později (Část C).
+2. Hlavní web službu zveřejni přes `ports: "80:<port-aplikace>"`
+   (Roští posílá veřejný provoz na port 80 dovnitř kontejneru).
+   NEPOUŽÍVEJ `expose:` místo `ports:` -- na Roští to nestačí.
 
-3. HTTP porty u služeb nech vystavené jen interně (`expose:`,
-   ne `ports:`) -- TLS terminuje Roští.
+3. Každá služba musí mít `restart: unless-stopped`, jinak nenastartuje
+   po restartu Stacku. Image hlavní deployované služby pojmenuj přesně
+   `localhost/app:latest` -- `rosticli stacks push` ji pod tímto
+   jménem lokálně sestaví a nahraje.
 
-4. Persistent data drž v named volumes (Postgres, uploady...).
-   Bind-mounty mimo `/srv/stack` Roští nepovoluje.
+4. Persistent data drž bind-mountem do adresáře pod `/srv/stack/`
+   (typicky `/srv/stack/data/...`) -- Roští očekává všechna data tady
+   a named volumes / bind-mounty mimo `/srv/stack` nepovoluje.
 
-5. NEPOUŽÍVEJ `privileged: true`, `network_mode: host` ani
-   bind-mounty mimo `/srv/stack` -- Roští je nedovolí.
+5. NEPOUŽÍVEJ `privileged: true` ani `network_mode: host`
+   -- managed prostředí je nepustí.
 
 6. .env proměnné nech v root `.env`, ale do gitu commitni jen
-   `.env.example`. Skutečné hodnoty vyplníme přes Config tab
-   v admin.rosti.cz.
+   `.env.example`. Skutečné hodnoty doplníme až na Stacku
+   (v Compose tabu jako další soubor vedle docker-compose.yml,
+   nebo přes SSH).
 
 7. Commitni do aktuální větve `rosti` (NE do `main`).
 ```
 
-Po commitu si Codex nechte vyhodit krátký diff oproti `main`, ať vidíte, co se přesně změnilo -- typicky jde o smazání Traefik služby a labels.
+Po commitu si Codex nechte vyhodit krátký diff oproti `main`, ať vidíte, co se přesně změnilo -- typicky jde o smazání Traefik služby a labels, doplnění `restart:`, přejmenování image a přepis cest na `/srv/stack/...`.
 
 #### 6.4) První deploy
 
@@ -319,14 +324,14 @@ pomocí `rosticli stacks push`. Použij Stack, který se jmenuje
 `<jmeno-stacku>` (zjisti si ho příkazem `rosticli stacks list`).
 
 Po nahrání:
-1. Ověř, že Stack běží (rosticli logs / status).
+1. Ověř, že Stack běží přes `rosticli stacks info`.
 2. Otevři automatickou Roští subdoménu a zkontroluj, že aplikace
    odpovídá HTTP 200.
 3. Vypiš výslednou URL a aktualizuj ~/AGENTS.md (pokud existuje)
    o sekci "Roští Stack" -- název stacku, URL, branch.
 ```
 
-V Config tabu v `admin.rosti.cz` doplňte všechny proměnné z `.env.example` (OpenAI klíč, DB heslo, ...) a Stack po uložení sám restartuje. Pokud něco nefunguje, podívejte se na logy přímo v Compose tabu nebo přes `rosticli logs`.
+`.env` proměnné (OpenAI klíč, DB heslo, ...) doplňte buď v Compose tabu v `admin.rosti.cz` (kde `.env` editujete jako další soubor vedle `docker-compose.yml`), nebo SSH připojením přes Přístup tab; po uložení Stack přes Restart v Info tabu načte nové hodnoty. Logy najdete přes web terminál v System tabu nebo `rosticli stacks ssh` + `docker compose logs`.
 
 Vlastní doménu místo `*.rostiapp.cz` napojíte v Části C, sekce 11.
 
@@ -355,7 +360,7 @@ Ceny ověřené na ceníkových stránkách v květnu 2026, bez DPH, za jeden ro
 |---|---|---|---|---|---|
 | **Vedos** (dříve Wedos) | **160 Kč** | **160 Kč** (závazek "cena nikdy neporoste") | zdarma | Klientská zóna -> Domény -> moje doména -> DNS záznamy | <https://vedos.cz/cs/domeny/cz/> |
 | Forpsi | 170 Kč | 199 Kč | zdarma jako *f-DNS*, aktivní jen pokud doména používá Forpsi nameservery | <https://admin.forpsi.com> -> Domény -> moje doména -> Editace DNS záznamů | <https://www.forpsi.com/domain/> |
-| Active24 | 169 Kč | 359 Kč | zdarma | Zákaznický portál -> Domény -> moje doména -> Správa DNS | <https://www.active24.cz/domeny> |
+| Active24 | 169 Kč | 359 Kč | zdarma | Zákaznické centrum -> Domény -> moje doména -> Správa DNS | <https://www.active24.cz/domeny> |
 | Subreg | 210 Kč | 210 Kč | zdarma | Subreg panel -> Přehled domén -> moje doména -> DNS | <https://subreg.cz/cz/cenik-domen/> |
 
 > **Doporučení pro kurz: Vedos.** Nejlevnější, závazek držet cenu, nejpřehlednější DNS UI a poslední roky stabilní. Forpsi je rozumná alternativa, pokud už u nich máte jinou službu. Active24 a Subreg vybírejte jen pokud máte konkrétní důvod -- jsou dražší nebo méně přehledné.
@@ -385,12 +390,12 @@ Tohle je krok, kde reálně řeknete internetu "moje doména patří na tenhle s
 
 V klientské zóně registrátora otevřete **DNS záznamy** vaší domény a přidejte dva A záznamy:
 
-| Pole | Hodnota pro apex (`mojeapp.cz`) | Hodnota pro `app.mojeapp.cz` |
+| Pole | Hodnota pro kořen domény (`mojeapp.cz`) | Hodnota pro `app.mojeapp.cz` |
 |---|---|---|
 | Typ | `A` | `A` |
 | Název | `@` (nebo prázdné, podle UI) | `app` |
 | Hodnota / Data | IP serveru z Hetzneru (např. `49.13.x.x`) | tatáž IP |
-| TTL | nechte výchozí (3600 s u Vedos/Active24, 1800 u Subreg) | totéž |
+| TTL | nechte výchozí (typicky 1800--3600 s) | totéž |
 
 Pokud chcete **wildcard** (`*.mojeapp.cz` -> server, aby fungovala libovolná subdoména), přidejte třetí záznam s Názvem `*`. Vedos, Forpsi i Active24 wildcard podporují.
 
@@ -422,7 +427,7 @@ Když DNS odpovídá, nechte Codex ověřit i HTTPS:
 ```
 Ověř, že https://mojeapp.cz odpovídá HTTP 200 a má platný HTTPS certifikát
 (Let's Encrypt nebo Roští vlastní). Pokud něco selže:
-- vypiš relevantní logy (Traefik kontejner u VPS, `rosticli logs` u Roští)
+- vypiš relevantní logy (Traefik kontejner u VPS, `rosticli stacks ssh` + `docker compose logs` u Roští)
 - ukaž mi, kde je problém a co s tím
 ```
 
@@ -434,7 +439,7 @@ První HTTPS request po novém DNS záznamu může chvíli trvat -- Traefik (neb
 
 Nestačí jen DNS -- aplikace musí o nové doméně vědět taky. Typicky se to projeví ve třech místech:
 
-1. **Reverse proxy směrování** -- Traefik labels v `docker-compose.yml` (Varianta A) nebo Roští routing (Varianta B) musí pokrývat novou doménu vedle staré (`<jmeno>.aibr.cz` a `mojeapp.cz`).
+1. **Směrování domény na služby** -- Traefik labels v `docker-compose.yml` (Varianta A) nebo Proxy tab v admin.rosti.cz (Varianta B) musí pokrývat novou doménu vedle staré (`<jmeno>.aibr.cz` a `mojeapp.cz`).
 2. **`.env` na serveru** -- proměnné jako `PUBLIC_URL`, `CORS_ORIGIN`, `NEXTAUTH_URL`, OAuth callback URL, webhook URL pro n8n... všechno, co odkazuje na "veřejnou adresu této instalace".
 3. **Hardkódované URL v kódu** -- pokud jste si někde nedopatřením napsali `https://<jmeno>.aibr.cz` natvrdo (v JS, v HTML, v dokumentaci), je čas to vyčistit.
 
@@ -475,7 +480,21 @@ Po dokončení celé lekce máte:
 Pro vedlejší adresáře z kurzového VPS (`~/n8n/`, `~/openclaw/`, `~/local-llm/`, `~/rag/`) platí **úplně stejný vzor** jako pro hlavní aplikaci, jen je nezveřejňujete přes git:
 
 1. Adresář (`docker-compose.yml`, `.env`, případné konfigurace) zkopírujte přes `scp -r` nebo `rsync` z kurzového VPS na nový server.
-2. Data z volumes vyexportujte na starém serveru (`docker run --rm -v <volume>:/data -v $PWD:/backup alpine tar czf /backup/<volume>.tar.gz -C /data .`) a na novém naimportujte do nového volume stejným postupem v opačném směru.
+2. Data z Docker volumes pomůže přenést Codex -- na starém serveru spusťte:
+
+   ```
+   Přenes Docker volume `<jmeno-volume>` z tohohle serveru na nový server,
+   kam mám SSH přístup na `root@<IP>`. Postup:
+
+   1. Volume zazálohuj do tar archivu pomocí pomocného alpine kontejneru
+      (`docker run --rm` se starým volume přimountovaným na `/data`
+      a aktuálním adresářem na `/backup`).
+   2. Hotový `.tar.gz` přenes na nový server přes `scp`.
+   3. Tam vytvoř volume stejného jména a stejným způsobem (alpine + tar)
+      do něj obsah archivu rozbal.
+   4. Po dokončení smaž lokální `.tar.gz` a ověř, že `docker volume inspect
+      <jmeno-volume>` na novém serveru ukazuje rozumnou velikost.
+   ```
 3. Spusťte `docker compose up -d` v daném adresáři.
 4. U n8n upravte webhook URL na novou doménu (Část C, sekce 12).
 5. U RAG ([cv11](cviceni11.md)) stačí překopírovat `~/rag/docs/`, ingest si je při startu sám zaindexuje znovu.

@@ -15,7 +15,7 @@ Stručné shrnutí jednotlivých cvičení – důležité příkazy, šablony p
 9. [Vlastní MCP server a osobní AI agenti](cviceni9.md) -- vlastní MCP, instalace OpenClaw na VPS, propojení s Telegramem, alternativy
 10. [Vlastní AI model na serveru](cviceni10.md) -- výběr modelu z Hugging Face, lokální nasazení Ollama + Open WebUI na VPS
 11. [Vlastní RAG systém s vektorovou databází](cviceni11.md) -- Qdrant + Chainlit + OpenAI embeddings na VPS, vlastní dokumenty s citacemi
-12. [Přesun aplikace mimo kurzový server](cviceni12.md) -- git/DB sync, nákup vlastního VPS (Hetzner/Contabo/Vedos) nebo Rosti Stacku, koupě .cz domény a nastavení DNS u českých registrátorů
+12. [Přesun aplikace mimo kurzový server](cviceni12.md) -- git/DB sync, nákup vlastního VPS (Hetzner/Contabo/Vedos) nebo Roští Stacku, koupě .cz domény a nastavení DNS u českých registrátorů
 
 ## Ukázkový projekt
 
