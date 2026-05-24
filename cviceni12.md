@@ -30,7 +30,7 @@ docker ps
 
 V průběhu kurzu mohlo na serveru vzniknout několik nezávislých adresářů:
 
-| Adresář | Z čeho je | Versováno v gitu? | Kde žijí data |
+| Adresář | Z čeho je | Verzováno v gitu? | Kde žijí data |
 |---|---|---|---|
 | `~/apps/<repo>/` | [cv6](cviceni6.md) -- hlavní aplikace | ano (váš GitHub) | DB kontejner / volume |
 | `~/n8n/` | [cv7](cviceni7.md), [cv8](cviceni8.md) | ne (jen lokálně) | `n8n_data` volume, `~/data/contact-form.csv` |
@@ -178,13 +178,13 @@ V této lekci popíšeme **obě cesty** -- vyberete si jednu podle toho, jak chc
 
 Tři rozumné varianty pro tento kurz (květen 2026, ceny ověřené na ceníkových stránkách poskytovatelů):
 
-| Poskytovatel | Plán | vCPU / RAM / Disk | Cena / měs | Odkaz |
+| Poskytovatel | Plán | vCPU / RAM / Disk | Cena / měs. | Odkaz |
 |---|---|---|---|---|
-| Hetzner Cloud (DE/FI) | CX23 | 2 / 4 GB / 40 GB SSD | ~€4--5 (~100--125 Kč) | <https://www.hetzner.com/cloud/cost-optimized/> |
-| Contabo (DE) | Cloud VPS 10 (12měs.) | 4 / 8 GB / 75 GB NVMe | €4.50 (~110 Kč) | <https://contabo.com/en/vps/> |
+| Hetzner Cloud (DE/FI) | CX23 | 2 / 4 GB / 40 GB SSD | od ~6€ | <https://www.hetzner.com/cloud/cost-optimized/> |
+| Contabo (DE) | Cloud VPS 10 (12měs.) | 4 / 8 GB / 75 GB NVMe | od ~5€ | <https://contabo.com/en/vps/> |
 | Vedos (dříve Wedos, CZ) | VPS ON (modulární) | volitelné | od ~300 Kč | <https://vedos.cz/cs/vps-on/> |
 
-> Ceny se hýbou -- Hetzner zdražoval naposledy v dubnu 2026. Před nákupem si **vždy** otevřete živý ceník v posledním sloupci.
+> Ceny se hýbou -- Hetzner zdražoval naposledy v dubnu 2026. Před nákupem si otevřete živý ceník v posledním sloupci.
 
 **Upřímné doporučení:** Hetzner Cloud CX23. Cenou srovnatelný s Roští, výkonem na malé Docker projekty bohatě stačí, infrastruktura je identická s tou, kterou znáte z kurzu, a celé cv6 platí beze změny. Contabo je alternativa s víc RAMkou za stejnou cenu, Vedos volte jen pokud explicitně chcete českého poskytovatele s českou podporou (cena je 2--3× vyšší).
 
@@ -200,7 +200,7 @@ Postup je u všech tří poskytovatelů hodně podobný. Pro Hetzner Cloud konkr
    cat ~/.ssh/id_ed25519.pub
    ```
 
-   Tenhle krok dělali v cv6 organizátoři kurzu za vás. Bez něj byste se po vytvoření serveru nedostali přes SSH.
+   Tenhle krok dělali v cv6 lektoři kurzu za vás. Bez něj byste se po vytvoření serveru nedostali přes SSH.
 
 4. **Add Server** -> Location (Nuremberg nebo Helsinki pro nízkou latenci z ČR) -> Image **Ubuntu 24.04 LTS** -> Type **CX23** -> zaškrtnout svůj SSH klíč -> Create & Buy.
 5. Server dostane veřejnou IP. Vraťte se k lokálnímu terminálu a přihlaste se:
@@ -345,7 +345,7 @@ Pár termínů, ať dál víte, o čem mluvíme:
 
 - **Registr** -- centrální správce TLD (pro `.cz` je to [CZ.NIC](https://www.nic.cz)). Vy s ním přímo nejednáte.
 - **Registrátor** -- firma, která domény prodává koncovým zákazníkům (Vedos, Forpsi, Active24, Subreg...). U něj nakupujete a u něj typicky i spravujete DNS.
-- **DNS hosting** -- služba, která hostí vaši DNS zónu (= sadu záznamů). U českých registrátorů obvykle zdarma jako součást domény, ale u Forpsi je aktivní jen pokud doména používá Forpsi nameservery (jinak musíte záznamy spravovat jinde).
+- **DNS hosting** -- služba, která hostí vaši DNS zónu (= sadu záznamů). U českých registrátorů obvykle zdarma jako součást domény.
 - **A záznam** -- mapuje název na IPv4 adresu (`mojedoména.cz -> 1.2.3.4`).
 - **AAAA záznam** -- totéž pro IPv6. Pro tenhle kurz nepotřebujete.
 - **CNAME záznam** -- mapuje název na jiný název (`www.mojedoména.cz -> mojedoména.cz`). Hodí se pro Roští delegaci nebo CDN.
@@ -356,14 +356,14 @@ Pár termínů, ať dál víte, o čem mluvíme:
 
 Ceny ověřené na ceníkových stránkách v květnu 2026, bez DPH, za jeden rok:
 
-| Registrátor | .cz 1. rok | .cz obnova | DNS hosting | Kde nastavit DNS záznamy | Odkaz |
+| Registrátor | .cz první rok | .cz obnova | DNS hosting | Kde nastavit DNS záznamy | Odkaz |
 |---|---|---|---|---|---|
 | **Vedos** (dříve Wedos) | **160 Kč** | **160 Kč** (závazek "cena nikdy neporoste") | zdarma | Klientská zóna -> Domény -> moje doména -> DNS záznamy | <https://vedos.cz/cs/domeny/cz/> |
 | Forpsi | 170 Kč | 199 Kč | zdarma jako *f-DNS*, aktivní jen pokud doména používá Forpsi nameservery | <https://admin.forpsi.com> -> Domény -> moje doména -> Editace DNS záznamů | <https://www.forpsi.com/domain/> |
 | Active24 | 169 Kč | 359 Kč | zdarma | Zákaznické centrum -> Domény -> moje doména -> Správa DNS | <https://www.active24.cz/domeny> |
 | Subreg | 210 Kč | 210 Kč | zdarma | Subreg panel -> Přehled domén -> moje doména -> DNS | <https://subreg.cz/cz/cenik-domen/> |
 
-> **Doporučení pro kurz: Vedos.** Nejlevnější, závazek držet cenu, nejpřehlednější DNS UI a poslední roky stabilní. Forpsi je rozumná alternativa, pokud už u nich máte jinou službu. Active24 a Subreg vybírejte jen pokud máte konkrétní důvod -- jsou dražší nebo méně přehledné.
+> **Upřímné doporučení: Vedos.** Nejlevnější, závazek držet cenu, nejpřehlednější DNS UI a poslední roky stabilní. Forpsi je rozumná alternativa, pokud už u nich máte jinou službu.
 
 Hetzner Cloud sice nabízí DNS hosting, ale **doménu `.cz` u něj nekoupíte** (registruje jen `.de`, `.at`, `.com`, `.net`, `.org`, `.info`, `.biz`, `.eu`). Pro `.cz` se nevyhnete českému registrátorovi.
 
@@ -398,6 +398,16 @@ V klientské zóně registrátora otevřete **DNS záznamy** vaší domény a p�
 | TTL | nechte výchozí (typicky 1800--3600 s) | totéž |
 
 Pokud chcete **wildcard** (`*.mojeapp.cz` -> server, aby fungovala libovolná subdoména), přidejte třetí záznam s Názvem `*`. Vedos, Forpsi i Active24 wildcard podporují.
+
+**Konkrétní příklad:** doména `mojeapp.cz` mířící na server s IP `49.13.42.18` vypadá v Klientské zóně Vedosu takto (u Forpsi/Active24/Subreg jsou stejná políčka, jen jinak rozložená):
+
+| Typ | Název | Hodnota / Data | TTL |
+|---|---|---|---|
+| A | `@` | `49.13.42.18` | `3600` |
+| A | `app` | `49.13.42.18` | `3600` |
+| A | `*` | `49.13.42.18` | `3600` |
+
+Po propsání DNS (typicky do hodiny -- ověření v sekci 11) na váš server ukazují `mojeapp.cz`, `app.mojeapp.cz` a díky wildcardu i libovolné `<cokoliv>.mojeapp.cz`.
 
 #### 10.2) Roští -- delegace nebo A záznam
 
