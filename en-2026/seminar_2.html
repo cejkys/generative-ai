@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 2 — From idea to specification with a Claude Project</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 2</span>
+      <h1 class="unit__title">From idea to specification with a Claude Project</h1>
+      <p class="unit__lede">
+        Turn your rough app idea into a written specification — a Markdown file your coding agent will
+        use as its source of truth — with a dedicated Claude Project acting as your spec coach.
+      </p>
+    </header>
+
+    <p>
+      Before you write a single line of code, you turn your rough app idea into a
+      <strong>written specification</strong> — a Markdown file your coding agent will use as its source
+      of truth. In this seminar you set up a dedicated <strong>Claude Project</strong> whose only job is
+      to interview you about your idea and, at the end, hand you a polished <code>project-brief.md</code>.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_1.html" target="_blank" rel="noopener noreferrer">Seminar 1</a> finished — editor, Git, and a hosting account ready. You do not need any code yet.</li>
+          <li>A <strong>Claude account</strong> (free tier is enough to complete this). Sign up at <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a>.</li>
+          <li>A rough app idea. No idea yet? That is fine — the coach will help you find one.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>A <strong>Claude Project</strong> configured with the "specification coach" instructions.</li>
+      <li>A <strong>guided conversation</strong> where you present and refine your idea (features, a smart LLM feature, an n8n workflow, and a RAG / MCP / autonomous-agent verdict).</li>
+      <li>A finished <strong><code>project-brief.md</code></strong> downloaded to your computer, ready for the next seminar's coding agent.</li>
+    </ul>
+
+    <h2>1) Why a specification first</h2>
+    <p>
+      The coming seminars build a real app with a coding agent (Claude Code), an LLM API "smart
+      feature", and an n8n workflow. A coding agent is only as good as the brief you give it: a vague
+      prompt produces a vague app, wrong data model, and hours of rework.
+    </p>
+    <p>
+      A <strong>Project</strong> in Claude is a workspace with its own persistent instructions and
+      files, shared across every chat inside it. We give it a set of instructions that turn it into a
+      <strong>product &amp; technical consultant</strong>: it asks you a few questions at a time,
+      proposes sensible defaults, protects your MVP from scope creep, and refuses to finish until the
+      spec is genuinely buildable. The output is one clean English Markdown file.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>Think of this seminar as the "meeting with a senior developer" that happens <em>before</em> you start building.</p>
+    </div>
+
+    <h2>2) Open Claude and create a Project</h2>
+    <ol>
+      <li>Go to <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> in your browser and log in.</li>
+      <li>In the left sidebar, click <strong>Projects</strong>, then <strong>Create project</strong> (or <strong>New project</strong>).</li>
+      <li>Give it a name — e.g. <code>App spec coach</code> — and an optional description like <em>"Turns my app idea into a build-ready spec."</em></li>
+      <li>Create it. You now have an empty project with its own chat area.</li>
+    </ol>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        A Project keeps its instructions and any files across all chats inside it, so you can come back
+        later, start a new chat, and the coach still behaves the same way.
+      </p>
+    </div>
+
+    <h2>3) Add the coach instructions</h2>
+    <p>
+      The Project's behaviour comes from a set of instructions we provide. You paste them into the
+      project's <strong>custom instructions</strong> field once.
+    </p>
+    <ol>
+      <li>Open the instructions file: <a href="https://github.com/pesout/generativni-ai-czu/blob/main/claude_project_instructions.md" target="_blank" rel="noopener noreferrer"><code>claude_project_instructions.md</code></a>. Open it in your editor (or on GitHub) and <strong>copy its entire contents</strong>.</li>
+      <li>In your Claude Project, open <strong>Set project instructions</strong> (also labelled <strong>Add instructions</strong> / the <strong>Instructions</strong> panel, depending on the interface).</li>
+      <li><strong>Paste the whole file</strong> into that field and save.</li>
+    </ol>
+    <p>
+      That is the only setup. From now on, every chat you start inside this project follows those rules:
+      it interviews you block by block, always offers defaults you can accept with one word, and ends by
+      exporting a <code>project-brief.md</code>.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        Do not paste the instructions into a normal chat message — they belong in the
+        <strong>project instructions</strong>, so they apply to every conversation in the project
+        without you resending them.
+      </p>
+    </div>
+
+    <h2>4) Present your idea and let the coach interview you</h2>
+    <p>
+      Start a new chat inside the project and say hello — even a plain "hi" is enough to trigger the
+      opening move. Then work <em>with</em> it:
+    </p>
+    <ul>
+      <li><strong>Answer in whatever language you like.</strong> The coach mirrors you (Czech or English), but the final document is always in English.</li>
+      <li><strong>It asks 1–3 questions at a time</strong>, each with concrete options and a suggested default. You can usually just reply "ok" to accept a default and keep moving.</li>
+      <li><strong>Let it cut your scope.</strong> If you pitch nine features, it will help you ship three to five and park the rest as "v2". That is the point — a small, solid MVP beats a big, broken one.</li>
+      <li>
+        <strong>Expect it to insist on four things</strong>, because a good course project needs them:
+        <ol>
+          <li>at least one <strong>smart feature</strong> — something in your app that calls an <strong>LLM API</strong> (extract JSON from a document, summarise, classify, generate...);</li>
+          <li>one <strong>n8n workflow</strong> — an automation it co-designs with you (a trigger → an AI step → a tool like Gmail/Sheets → back to your app);</li>
+          <li>an explicit <strong>RAG and MCP verdict</strong> — it explains both and then judges honestly whether <em>your</em> app needs them (often "not needed", and that is a fine answer);</li>
+          <li>an <strong>autonomous-agent verdict</strong> — whether a chat assistant (WhatsApp / Telegram) that operates your app or triggers your workflow is worth building (again, "not needed" is a perfectly good answer).</li>
+        </ol>
+      </li>
+    </ul>
+    <p>
+      Work through the whole interview. It walks these blocks in order: idea &amp; positioning, MVP
+      features, smart features, screens &amp; flow, auth, data model, tech stack, branding &amp; colours,
+      error states, the n8n workflow, the RAG / MCP / autonomous-agent verdict, and a per-feature deep dive. Every few turns
+      it prints a short ✅ / ⬜ checklist so you can see what is left.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        No idea at all? Tell it a hobby, a class you dislike, or a small daily annoyance. It will offer a
+        few idea seeds sized right for this course (think: photo → which recycling bin, upload invoice →
+        structured data, fridge contents → recipes).
+      </p>
+    </div>
+
+    <h2>5) Export your <code>project-brief.md</code></h2>
+    <p>
+      When every block is answered, the coach summarises the whole picture and asks if you want to
+      change anything. Once you are happy:
+    </p>
+    <ol>
+      <li>Tell it to <strong>export</strong>. It produces a single Markdown file named <code>project-brief.md</code>, filled in English using your answers.</li>
+      <li>Anything you accepted without much thought is marked <code>(assumption -- confirm before building)</code> — read those lines carefully, they are the decisions most likely to bite you later.</li>
+      <li>
+        <strong>Download the file to your computer.</strong> Use the download button if the coach offers
+        one, otherwise copy the Markdown from the chat into a new file named <code>project-brief.md</code>
+        in your editor. Keep it somewhere you can find it — you will hand it to the coding agent in the
+        next seminar. No Git yet; we set up the project repository then.
+      </li>
+    </ol>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        You can re-export any time you change your mind — just tell the coach what to update and ask for
+        the file again, then download the new version over the old one.
+      </p>
+    </div>
+
+    <h2>6) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>You have a Claude Project with the coach instructions in its <strong>project instructions</strong>.</li>
+      <li>You completed the interview — including a smart LLM feature, an n8n workflow, and a RAG / MCP / autonomous-agent verdict.</li>
+      <li><code>project-brief.md</code> is downloaded and saved on your computer.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you point a coding agent at this <code>project-brief.md</code> and start
+        building the app for real.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

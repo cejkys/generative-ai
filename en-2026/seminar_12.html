@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 12 — Operations, security, and DevOps: hardening what you built</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 12</span>
+      <h1 class="unit__title">Operations, security, and DevOps: hardening what you built</h1>
+      <p class="unit__lede">
+        Turn a running app into an operable one — structured logging, monitoring, tests, a Fable-driven security
+        sweep, backups, CI/CD, and docs, each as a prompt for Claude Code.
+      </p>
+    </header>
+
+    <p>
+      Your app runs -- but "running" is not the same as "operable". This seminar turns it into something you can
+      trust in production: <strong>structured logging</strong>, <strong>error monitoring and alerts</strong>, a
+      real <strong>test and vulnerability-scanning</strong> suite, a <strong>security analysis</strong> (swept
+      with the fast <strong>Fable</strong> model), <strong>maintenance scripts</strong>, a <strong>CI/CD
+      pipeline</strong> from GitHub to your VPS, and <strong>documentation</strong>. Every step is a prompt you
+      paste into <strong>Claude Code</strong>, which reads your <code>CLAUDE.md</code> files, <strong>analyses the
+      current state first</strong>, and makes small, auditable changes -- writing what it did to a
+      <code>report.md</code>.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li>Your app deployed at <code>https://&lt;surname&gt;.aibr.cz</code> (<a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a> / <a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a>): one repository with <code>frontend/</code> and <code>backend/</code>, Docker containers behind Traefik on the course VPS.</li>
+          <li><strong>Claude Code</strong> installed and authenticated, connected to the server over VS Code Remote-SSH (<a href="seminar_3.html" target="_blank" rel="noopener noreferrer">seminar 3</a>).</li>
+          <li>Your project's <strong><code>CLAUDE.md</code> files</strong> (root, <code>frontend/</code>, <code>backend/</code>, and the home <code>~/CLAUDE.md</code>) -- they steer every prompt below.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li><strong>Structured JSON logging</strong> across frontend and backend, with request IDs and secret redaction.</li>
+      <li><strong>Error monitoring</strong> (Sentry or a lighter alternative) wired to your app, with alerts that reach a channel you actually read.</li>
+      <li><strong>Unit, e2e, and vulnerability tests</strong> that run in CI and block a broken deploy.</li>
+      <li>A <strong>security <code>report.md</code></strong> produced by a Fable-driven sweep, with findings ranked by severity.</li>
+      <li><strong>Backup and maintenance scripts</strong>, a <strong>GitHub → VPS deploy pipeline</strong>, and refreshed <strong>README / API docs / runbook</strong>.</li>
+    </ul>
+
+    <h2>1) Quick check</h2>
+    <p>Connect to the server over Remote-SSH and confirm the ground is in place:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s12-check">Copy</button>
+      </div>
+      <pre><code id="s12-check">cd ~/&lt;repo&gt;
+claude --version
+docker ps                            # traefik + your app containers running
+curl -I https://&lt;surname&gt;.aibr.cz    # HTTP/2 200 over HTTPS
+ls CLAUDE.md frontend/CLAUDE.md backend/CLAUDE.md   # context files present</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If the app is not deployed, finish <a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a>
+        first. This seminar hardens a working app; it does not build one.
+      </p>
+    </div>
+
+    <h2>2) How this seminar works</h2>
+    <p>Each section below is one prompt for Claude Code. They share a discipline worth stating once:</p>
+    <ul>
+      <li><strong>Analyse before changing.</strong> Some logging, tests, or CI may already exist. Every prompt tells the agent to read the current state first and <em>not</em> blindly overwrite working setup.</li>
+      <li><strong>Small, auditable changes.</strong> Prefer minimal diffs over big rewrites, and never touch production config without a backup.</li>
+      <li><strong>Everything lands in <code>report.md</code>.</strong> Each task records what it found, what it changed, and what risks remain -- so you (and the next agent) have a trail.</li>
+      <li><strong>One repo, layered context.</strong> Unlike a two-repo setup, your <code>frontend/</code> and <code>backend/</code> live in one repository. Claude Code loads the root <code>CLAUDE.md</code> plus the nested <code>frontend/CLAUDE.md</code> / <code>backend/CLAUDE.md</code> automatically, and <code>~/CLAUDE.md</code> holds the server/deployment notes.</li>
+    </ul>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Mind the course VPS.</strong> It is small (~2 vCPU, ~3.7 GB RAM -- see
+        <a href="seminar_7.html" target="_blank" rel="noopener noreferrer">seminar 7</a>) and already runs your
+        app, n8n, and maybe more. Heavy self-hosted tooling (a full Sentry, Grafana stack) can starve it. Where a
+        step could, the prompt is told to prefer a hosted free tier or a lighter tool and to stop and report if
+        resources are too tight.
+      </p>
+    </div>
+
+    <h2>3) Structured logging</h2>
+    <p>
+      Logging is your first diagnostic layer: what happened, when, to which request and user, and in which part
+      of the system. Production logging is not <code>console.log()</code> -- it is <strong>structured</strong>
+      (machine-readable JSON), <strong>levelled</strong>, <strong>correlated</strong> (a request ID threaded
+      through), and <strong>safe</strong> (no secrets or personal data).
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Area</th><th>Recommendation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Format</td><td>JSON in production, pretty output in dev</td></tr>
+          <tr><td>Levels</td><td><code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>, <code>fatal</code>, gated by <code>LOG_LEVEL</code></td></tr>
+          <tr><td>Sensitive data</td><td>Mask <code>Authorization</code>, cookies, passwords, tokens, API keys, personal data</td></tr>
+          <tr><td>Correlation</td><td>A <code>requestId</code> per request, echoed to the response and downstream calls</td></tr>
+          <tr><td>Retention</td><td>Docker log rotation (<code>max-size</code>, <code>max-file</code>) plus app-level limits</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In Claude Code, in your repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-logging-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-logging-prompt">Read CLAUDE.md, backend/CLAUDE.md, frontend/CLAUDE.md. Set up production-grade
+structured logging across the whole app.
+
+1. Detect the frontend and backend stack, build/deploy, and any existing logging.
+   If logging already exists, evaluate it against best practice and make minimal
+   safe improvements -- do not duplicate it.
+2. Backend: structured JSON logging via a standard library for the stack (Node:
+   pino or winston, + pino-http for requests; Python: structlog/loguru or stdlib
+   logging with a JSON formatter). Levels gated by LOG_LEVEL.
+3. Add a requestId/correlationId to every HTTP request, echo it in the response
+   header, and include it in all related logs.
+4. Redact sensitive values everywhere: Authorization, Cookie/Set-Cookie,
+   passwords, tokens, API keys, refresh tokens, session IDs, personal data. Do
+   not log full request/response bodies unless redacted.
+5. Log key events: startup, non-secret config, errors/exceptions, HTTP requests,
+   slow requests, failed logins, security-relevant events.
+6. Set a sensible Docker logging driver with rotation (max-size, max-file) if it
+   fits the current deployment.
+7. Add tests for the requestId middleware, redaction, and error logging. Run the
+   test suite and build; fix or document failures.
+8. Document log levels, env vars, format, and troubleshooting in the README (or
+   docs/operations.md). Summarise everything in report.md.
+
+Never commit secrets. Do not change production config without a backup. Prefer
+small, auditable changes.</code></pre>
+    </div>
+
+    <h2>4) Monitoring and error tracking</h2>
+    <p>
+      Logs answer <em>"what happened?"</em>. <strong>Monitoring</strong> answers <em>"is something wrong right
+      now, and who do we tell?"</em> The default here is <strong>Sentry</strong> (error tracking, performance,
+      release tracking, source maps, alerts), but on the small course VPS a <strong>hosted free tier</strong> or
+      a lighter tool is often the smarter call.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Good for</th><th>Watch out</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Sentry (SaaS free tier)</strong></td><td>error + performance tracking with almost no server load</td><td>data leaves your VPS; free-tier quotas</td></tr>
+          <tr><td><strong>Sentry (self-hosted)</strong></td><td>full control, data stays on your server</td><td>heavy -- many containers; can starve a small VPS</td></tr>
+          <tr><td><strong>GlitchTip</strong></td><td>Sentry-compatible, much lighter self-host</td><td>fewer features than Sentry</td></tr>
+          <tr><td><strong>Uptime Kuma</strong></td><td>simple self-hosted uptime/endpoint checks</td><td>not an error tracker</td></tr>
+          <tr><td><strong>Grafana + Prometheus / Loki</strong></td><td>metrics, dashboards, centralised logs</td><td>more moving parts; add only when you need depth</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Pragmatic combo for this VPS:</strong> hosted <strong>Sentry free tier</strong> (or
+        <strong>GlitchTip</strong> if you must self-host) for errors, <strong>Uptime Kuma</strong> for
+        availability, and the Docker log rotation from section 3. Add Grafana/Prometheus only when you genuinely
+        need deeper observability.
+      </p>
+    </div>
+    <p>First, stand up monitoring. In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-monitoring-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-monitoring-prompt">Read CLAUDE.md and ~/CLAUDE.md. Set up error/performance monitoring for this app.
+
+1. Map the server: docker compose projects, Traefik config, networks, domains,
+   and free CPU/RAM/disk. Check whether monitoring already runs -- if so,
+   document it and do not duplicate.
+2. Choose the approach by resources: default to hosted Sentry (free tier, no
+   server load). Only self-host (Sentry or the lighter GlitchTip) if there is
+   clearly enough RAM/disk; if not, STOP and recommend the hosted option in
+   report.md with the numbers.
+3. If self-hosting: put it in its own directory (e.g. ~/sentry), join the
+   existing Traefik network, route HTTPS at sentry.&lt;surname&gt;.aibr.cz via the same
+   Let's Encrypt resolver, use named volumes, keep secrets in a server .env
+   outside Git, and add healthchecks + log limits.
+4. Also deploy Uptime Kuma (small) to watch the app's public health endpoints,
+   unless something equivalent already exists.
+5. Verify over HTTPS, then record in report.md and ~/CLAUDE.md: what runs where,
+   the Traefik wiring, env vars needed, and how to restart/update/back it up.
+
+Do not expose anything without HTTPS. Never commit secrets. Do not overwrite
+Traefik config without a backup.</code></pre>
+    </div>
+    <p>Then wire the SDK, releases, and alerts into the app:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-monitoring-integrate">Copy</button>
+      </div>
+      <pre><code id="s12-monitoring-integrate">Read the CLAUDE.md files. Integrate the monitoring SDK into frontend and backend
+and connect it to logging, releases, and alerts.
+
+1. Add the SDK to backend (catch unhandled exceptions, HTTP errors, key domain
+   errors) and frontend (runtime errors, unhandled rejections, route context).
+2. Configure via env: SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_RELEASE,
+   SENTRY_TRACES_SAMPLE_RATE. The app MUST start fine with the DSN unset.
+3. Link logging and monitoring: put requestId/correlationId into the event scope
+   so a monitoring issue can be traced back to the request logs.
+4. Redact sensitive data before it is sent (Authorization, cookies, passwords,
+   tokens, session and personal data).
+5. Upload frontend source maps on the production build; keep them non-public.
+6. Set SENTRY_RELEASE from the Git commit SHA in both apps.
+7. Propose alert rules: new production error, critical backend error, elevated
+   error rate, repeat error after a release, slow-endpoint threshold. Route them
+   to a channel with a clear owner (email / Slack / Telegram / webhook) -- never
+   commit tokens.
+8. Run tests and build. Record integration, env vars, alert rules, and residual
+   risks in report.md.
+
+Alerts must not spam -- set sensible thresholds and dedup. It must all work
+through the Docker/Traefik deployment.</code></pre>
+    </div>
+
+    <h2>5) Tests: unit, e2e, and vulnerability scans</h2>
+    <p>
+      Tests protect the project from regressions; vulnerability scans protect it from known-bad dependencies and
+      misconfigured infrastructure. A healthy minimum:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-test-tree">Copy</button>
+      </div>
+      <pre><code id="s12-test-tree">&lt;repo&gt;/
+├── frontend/
+│   ├── tests/{unit,e2e}/
+│   └── playwright.config.*
+├── backend/
+│   └── tests/{unit,integration,security}/
+├── infrastructure/checkov/
+├── .github/workflows/{test.yml,deploy.yml}
+└── report.md</code></pre>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Area</th><th>Tools</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Frontend unit</td><td>Vitest / Jest + Testing Library</td><td>components, hooks, utils</td></tr>
+          <tr><td>Backend unit</td><td>Vitest / Jest / pytest</td><td>domain logic, validation, error handling</td></tr>
+          <tr><td>Backend integration</td><td>Supertest / pytest + client / testcontainers</td><td>endpoints, DB, auth</td></tr>
+          <tr><td>E2E</td><td>Playwright / Cypress</td><td>real user flows in a browser</td></tr>
+          <tr><td>Dependencies</td><td><code>npm/pnpm audit</code>, <code>pip-audit</code>, <code>osv-scanner</code></td><td>vulnerable packages</td></tr>
+          <tr><td>Containers</td><td>Trivy / Grype</td><td>vulnerable images and base layers</td></tr>
+          <tr><td>SAST</td><td>Semgrep</td><td>insecure code patterns</td></tr>
+          <tr><td>Secrets</td><td>gitleaks / trufflehog</td><td>secrets committed by accident</td></tr>
+          <tr><td>IaC</td><td>Checkov</td><td>Dockerfile, compose, IaC misconfig</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-testing-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-testing-prompt">Read the CLAUDE.md files. Set up (or complete) a test + vulnerability-scan suite
+that runs in CI and blocks a broken deploy.
+
+1. Analyse the current state: existing test frameworks, package scripts, CI
+   workflows, Dockerfile/compose. Keep working tests; unify structure, don't
+   rewrite without reason.
+2. Frontend: a unit runner (Vitest/Jest) with smoke tests for key components, and
+   Playwright e2e smoke tests. Add a test script.
+3. Backend: unit tests for domain/service logic and integration tests for API
+   endpoints (use a test DB / testcontainers, never production data).
+4. Vulnerability + IaC scanning: dependency audit for the stack (npm/pnpm audit,
+   pip-audit, or osv-scanner), Trivy or Grype for images, Semgrep for SAST,
+   gitleaks for secrets, and Checkov over Dockerfile/compose. For false
+   positives, add a documented per-rule exception -- never a blanket disable.
+5. Unified commands: test:unit, test:integration, test:e2e, test:security,
+   test:all.
+6. Add/extend .github/workflows/test.yml so push/PR runs: install, lint, unit,
+   integration, e2e smoke, dependency + image scan, Semgrep, gitleaks, Checkov,
+   and the Docker build. A failing critical check must block deploy.
+7. If there is no health endpoint, add a safe /health (no sensitive info).
+8. Run everything, fix failures, and record before/after state, tools added,
+   commands, results, and open issues in report.md.
+
+Tests must be deterministic. No production DB in tests. No secrets in the repo.</code></pre>
+    </div>
+
+    <h2>6) Security analysis (swept with Fable)</h2>
+    <p>
+      A security analysis hunts for weak spots in the app, its infrastructure, and its operation -- not only CVEs
+      in dependencies, but bad auth, CORS, cookies, missing rate limits, absent headers, leaked secrets,
+      over-broad DB rights, and an unsafe deploy. The output is a <code>report.md</code> with findings ranked
+      <strong>Critical / High / Medium / Low / Info</strong>.
+    </p>
+    <p>
+      Areas to cover: authentication/authorization and sessions; CORS, CSRF, cookies, security headers; input
+      validation, SQL/NoSQL/command injection, path traversal; rate limiting on auth endpoints; secrets in the
+      repo/env/images/history; DB rights, backups, network exposure; Docker (root user, ports, volumes,
+      isolation); Traefik (public routes, HTTPS/HSTS, exposed admin/dashboards); dependency CVEs and
+      supply-chain risk.
+    </p>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Use Fable for the sweep.</strong> In Claude Code, run <code>/model</code> and pick
+        <strong><code>claude-fable-5</code></strong> (Fable 5) -- a fast model well-suited to scanning a large
+        codebase broadly and cheaply. Do the wide first pass with Fable to surface candidates, then switch back
+        to a stronger model (<code>/model</code> → Opus) to <strong>confirm</strong> each finding and write
+        fixes. Cheap-broad-then-strong-confirm keeps cost down without trusting a single pass.
+      </p>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Also use the built-in review.</strong> For ongoing work, Claude Code's
+        <code>/security-review</code> audits the pending diff on your branch -- run it before merging. The full
+        sweep below is the periodic deep pass; <code>/security-review</code> is the per-change guard.
+      </p>
+    </div>
+    <p>With Fable selected, in Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-security-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-security-prompt">Read the CLAUDE.md files. Perform a security analysis of the app and write every
+finding to report.md. Prefer static analysis and configuration review; do NOT run
+aggressive penetration tests against production.
+
+1. Map the architecture: frontend, backend, database, external services, Docker
+   containers, Traefik routing, env vars (without printing any secret values).
+2. Auth & sessions: login/logout, token/session handling, refresh tokens, roles,
+   protection of admin endpoints.
+3. HTTP layer: CORS, CSRF, cookie flags (HttpOnly/Secure/SameSite), CSP, HSTS,
+   frame-ancestors/X-Frame-Options, rate limiting.
+4. Input & DB: SQL/NoSQL injection, ORM query patterns, request validation, file
+   upload, path traversal, command injection.
+5. Secrets: .env files, Git history (safe methods only), Docker build args, CI
+   secrets, logs/reports.
+6. Run scanners for the stack: dependency audit (npm/pnpm audit, pip-audit,
+   osv-scanner), Trivy/Grype for images, Semgrep for SAST, gitleaks for secrets,
+   Checkov for Dockerfile/compose.
+7. Docker & server: containers running as root, open ports, volumes, network
+   isolation, restart policy, healthchecks, log rotation.
+8. Traefik: public routes, HTTPS, middleware, dashboard exposure, basic auth,
+   accidentally exposed internal services.
+9. Write report.md with: Executive summary, Scope, Architecture overview,
+   Findings table, Detailed findings, Recommended fixes, Immediate actions,
+   Residual risks. Each finding: id, severity (Critical/High/Medium/Low/Info),
+   affected component, description, impact, evidence (no secrets), recommended
+   remediation, status (open/fixed/accepted).
+10. For any Critical, propose an immediate mitigation. Do not make destructive
+    changes without a clear reason and a backup.
+
+Never print secrets into the report. Back every conclusion with concrete code,
+config, or tool output. When you have fixed something, re-run tests and mark it
+fixed.</code></pre>
+    </div>
+
+    <h2>7) Maintenance scripts</h2>
+    <p>
+      Maintenance scripts automate the boring, easy-to-forget operational chores -- database backups, log/temp
+      cleanup, disk checks, health checks -- so provisioning debt does not pile up silently. Not every app needs
+      many; decide from what it actually stores and how fast the disk grows.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Script</th><th>Purpose</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>backup-db.sh</code></td><td>timestamped DB dump</td><td>needs retention + ideally an offsite copy</td></tr>
+          <tr><td><code>restore-db.sh</code></td><td>safe restore from a backup</td><td>must never overwrite prod without confirmation</td></tr>
+          <tr><td><code>cleanup-old-logs.sh</code></td><td>prune old logs</td><td>prefer Docker log rotation where possible</td></tr>
+          <tr><td><code>check-disk-space.sh</code></td><td>warn on low disk</td><td>can trigger an email/webhook</td></tr>
+          <tr><td><code>healthcheck.sh</code></td><td>ping frontend/backend endpoints</td><td>good for cron or external monitoring</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-maintenance-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-maintenance-prompt">Read CLAUDE.md and ~/CLAUDE.md. Decide which maintenance scripts this app really
+needs, then implement, document, and schedule the useful ones. Do not add
+automation for its own sake.
+
+1. Assess needs: database type and data volume, uploads, cache, logs, temp files,
+   background jobs, existing backups. Check the server: disk usage, Docker
+   volumes, log sizes, existing cron/systemd timers, backup dirs.
+2. At minimum weigh: DB backups + retention, a restore script, disk-space check,
+   healthcheck, temp cleanup, image updates.
+3. Implement safely: bash strict mode (set -euo pipefail), safe env loading, no
+   secrets in code, progress logging, idempotence, a dry-run mode where sensible.
+4. The backup script must make a verified timestamped dump, enforce retention,
+   never overwrite older backups, optionally compress, and document the restore
+   path.
+5. Schedule via cron or systemd timers (match the server's style; document the
+   choice). Capture each run's log, exit code, and an optional failure alert.
+6. Test safely: run a restore only against a test DB or a local copy, never
+   destructively against production.
+7. Record scripts, locations, how to run them, how to check results, and the
+   restore procedure in report.md and docs/operations.md.
+
+No script may delete production data without explicit protection. No production
+container update without a rollback plan.</code></pre>
+    </div>
+
+    <h2>8) DevOps: CI/CD from GitHub to your VPS</h2>
+    <p>
+      In <a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a> you deployed by pushing
+      <em>from</em> the server -- fine for the course, wrong for real life. The mature shape: a developer pushes
+      to GitHub, <strong>GitHub Actions</strong> runs lint, tests, and security scans, and only if everything
+      passes does a <strong>deploy job</strong> ship to the VPS. Reproducible, auditable, rollback-able.
+    </p>
+    <p>The target flow:</p>
+    <ol>
+      <li>Change locally → push a branch / open a PR.</li>
+      <li>Actions runs lint, tests, vulnerability scans, and build.</li>
+      <li>On merge to the main branch, a deploy job runs.</li>
+      <li>It connects to the VPS (SSH or a self-hosted runner), pulls the new version, builds/pulls images, runs migrations, restarts containers, and checks health.</li>
+      <li>On failure it stops -- and ideally rolls back.</li>
+    </ol>
+    <p>
+      GitHub settings to set: branch protection on main, required passing checks, secrets in <strong>Actions
+      Secrets</strong> (never the repo), a restricted deploy key, separate staging/production, and a GitHub
+      Environment with manual approval if the project is critical.
+    </p>
+    <p>In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-devops-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-devops-prompt">Read the CLAUDE.md files. Set up CI/CD so a push runs checks and, on success,
+safely deploys to the VPS.
+
+1. Map the current state: Git remote, branch strategy, existing workflows,
+   Dockerfile/compose, deploy scripts, .env/secrets, and how deploys happen now.
+2. Create/extend .github/workflows/test.yml: checkout, setup runtime, cache deps,
+   install, lint, unit + integration + e2e smoke, vulnerability + Checkov scans,
+   Docker build.
+3. Create/extend .github/workflows/deploy.yml: run ONLY after tests pass and only
+   from the main branch; use GitHub Secrets (SSH_HOST, SSH_USER, SSH_PRIVATE_KEY,
+   DEPLOY_PATH, plus runtime secrets); never leak secrets to logs; deploy over SSH
+   or a self-hosted runner (pick the safer option for this server).
+4. On the server, add a safe deploy script: fetch the target ref, build/pull
+   images, run migrations idempotently, docker compose up -d, healthcheck
+   frontend + backend, and roll back (or at least stop) on failure.
+5. Add .env.example documenting every variable; production .env stays out of Git.
+6. Set SENTRY_RELEASE / image tag from the Git SHA. Recommend branch protection:
+   require PRs, require status checks, block force-push.
+7. Confirm deploy does NOT run when tests fail; run a healthcheck after deploy.
+8. Record the flow, workflow files, required GitHub Secrets, server steps, and
+   the rollback procedure in report.md.
+
+Never commit SSH keys, tokens, or a real .env. The deploy user needs only minimal
+privileges. Production deploys must be auditable from the Actions logs.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>One repo, one pipeline.</strong> Because <code>frontend/</code> and <code>backend/</code> share a
+        repository, a single pair of workflows covers both -- build and test each folder, deploy them together.
+        (A two-repo project would need to decide between per-repo workflows and an orchestration repo.)
+      </p>
+    </div>
+
+    <h2>9) Kubernetes: why it is not here</h2>
+    <p>
+      <strong>Kubernetes</strong> orchestrates containers across many servers: scheduling, self-healing,
+      scaling, rolling updates, service discovery, secrets, load balancing. For a handful of containers on one
+      VPS it is usually <em>overkill</em> -- it adds a cluster, networking, storage, an ingress controller, RBAC,
+      and upgrades to babysit, for little real benefit. That is why this seminar has <strong>no Kubernetes
+      prompt</strong>: Docker Compose + Traefik + good CI/CD is simpler and more robust at this scale.
+    </p>
+    <p>The vocabulary, mapped to what you already run:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Kubernetes term</th><th>Meaning</th><th>Your Docker Compose equivalent</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Cluster</td><td>group of servers running workloads</td><td>one (or a few) VPS, no central orchestration</td></tr>
+          <tr><td>Node</td><td>one server in the cluster</td><td>your VPS</td></tr>
+          <tr><td>Pod</td><td>smallest run unit (a container or tight group)</td><td>one service container in compose</td></tr>
+          <tr><td>Deployment</td><td>desired replicas + update strategy</td><td><code>docker compose up -d</code> + restart logic</td></tr>
+          <tr><td>Service</td><td>stable network endpoint over pods</td><td>Docker network alias / service name</td></tr>
+          <tr><td>Ingress</td><td>HTTP(S) routing from the internet</td><td>Traefik labels and routers</td></tr>
+          <tr><td>ConfigMap / Secret</td><td>non-secret config / sensitive values</td><td><code>.env</code> files, Docker/GitHub secrets</td></tr>
+          <tr><td>Horizontal Pod Autoscaler</td><td>auto-scale replicas by metrics</td><td>usually manual, or not at all</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Kubernetes starts to pay off with multiple servers, high availability, real horizontal scaling, many
+      services and environments, and DevOps capacity to run a cluster. Until then, stay on Compose.
+    </p>
+
+    <h2>10) Documentation</h2>
+    <p>
+      Documentation is operational insurance: it cuts bus-factor, speeds onboarding and debugging, and gives
+      both people and AI agents the context to avoid destructive or duplicate changes. It should be current,
+      structured, and -- ideally -- partly generated from code so it does not drift.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Document</th><th>Contents</th><th>Tools</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>README.md</strong></td><td>purpose, stack, local run, tests, build, env vars, deploy</td><td>Markdown, markdownlint</td></tr>
+          <tr><td><strong>API docs</strong></td><td>endpoints, request/response schemas, auth, errors, examples</td><td>OpenAPI/Swagger, Scalar, Redoc, FastAPI/NestJS docs</td></tr>
+          <tr><td><strong>Architecture</strong></td><td>components, data flows, containers, DB, trust boundaries</td><td>Mermaid, C4</td></tr>
+          <tr><td><strong>Runbook</strong> (<code>docs/operations.md</code>)</td><td>deploy, rollback, backup/restore, monitoring, incidents</td><td>Markdown, MkDocs</td></tr>
+          <tr><td><strong>Database</strong></td><td>schema, migrations, relations, retention</td><td>Mermaid ER, SchemaSpy, ORM introspection</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s12-docs-prompt">Copy</button>
+      </div>
+      <pre><code id="s12-docs-prompt">Read the CLAUDE.md files. Audit the docs, improve the README to best practice,
+and produce mostly auto-generated docs -- especially the backend API.
+
+1. Map current docs: README (root and/or per app), the CLAUDE.md files, docs/,
+   any OpenAPI/Swagger, deploy docs, env examples, test and security notes. Keep
+   useful docs; find what is stale, duplicated, or missing.
+2. Improve the README: short purpose, stack, frontend/backend/DB architecture,
+   local run, an env-var table (safe placeholders, no secrets), test/lint/build/
+   security-scan commands, Docker run, deploy (or link to the runbook), and
+   troubleshooting. Keep it a signpost, not a dump.
+3. Create docs/operations.md (runbook): where it runs, deploy, restart, rollback,
+   where logs are, monitoring/alerts, backup/restore, maintenance scripts, and
+   what to do in an incident.
+4. Create docs/architecture.md: components, data flows, external services, DB,
+   Docker/Traefik topology, a Mermaid diagram, and trust boundaries.
+5. Generate backend API docs from the stack (swagger-jsdoc / zod-to-openapi /
+   @nestjs/swagger / FastAPI's built-in OpenAPI / drf-spectacular). Prefer
+   generating OpenAPI from validation schemas over hand-writing it. Export to
+   docs/openapi.json (or .yaml). Public API docs must not reveal unprotected
+   admin/internal endpoints.
+6. Add scripts (docs:generate, docs:validate, docs:lint) and CI checks
+   (markdownlint, OpenAPI validation).
+7. Ensure no secrets, tokens, private keys, internal IPs, or personal data leak
+   into any doc. Record before/after, tools added, and how to regenerate/validate
+   in report.md.
+
+Docs must match the real code, not an ideal. Prefer generation from code/schemas.
+README is a signpost; operational detail lives in docs/operations.md.</code></pre>
+    </div>
+
+    <h2>11) Final operations checklist</h2>
+    <p>You have basic operational hygiene when:</p>
+    <ul>
+      <li>Frontend and backend have structured logging; logs carry a <code>requestId</code> and never leak secrets.</li>
+      <li>Error monitoring collects exceptions and performance; frontend source maps are uploaded safely; alerts have a channel and an owner.</li>
+      <li>Unit, integration, e2e, and security scans run in CI; a failing critical check blocks the deploy.</li>
+      <li>A Fable-driven security <code>report.md</code> exists, with findings ranked by severity and the criticals fixed or explicitly accepted.</li>
+      <li>Database backups exist with a documented restore, and maintenance scripts are scheduled and safe.</li>
+      <li>A GitHub → VPS pipeline deploys only after tests pass, with a documented rollback; no secrets are in the repo.</li>
+      <li>Containers have healthchecks and a sane restart policy; Traefik exposes no internal service unprotected.</li>
+      <li>README, API docs, and <code>docs/operations.md</code> match the running system.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        <strong>The pragmatic ideal for a small-to-mid project:</strong> Docker Compose, Traefik, hosted Sentry,
+        basic uptime monitoring, tests in GitHub Actions, a safe deploy script, backups, and a clear incident
+        runbook. Reach for Kubernetes only when that simple model provably hits its limits. You have taken an app
+        that merely <em>ran</em> and made it observable, tested, secured, backed up, continuously deployed, and
+        documented -- the difference between a demo and something you can operate.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

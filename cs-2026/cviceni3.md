@@ -101,5 +101,5 @@ Analýza/výpočty nad dvěma CSV soubory pomocí nástroje codex přímo v CLI.
 
 Soubory:
 
-- [sales_clean.csv](data/sales_clean.csv)
-- [sales_messy.csv](data/sales_messy.csv)
+- [sales_clean.csv](../data/sales_clean.csv)
+- [sales_messy.csv](../data/sales_messy.csv)

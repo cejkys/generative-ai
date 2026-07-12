@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centrum souladu s AI Act pro Startupy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F9F8F6;
+            color: #333333;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        .nav-active {
+            background-color: #E8E4DF;
+            border-left: 4px solid #C0A080;
+            font-weight: 600;
+        }
+
+        .hidden-section {
+            display: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .risk-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .risk-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .selected-risk {
+            border: 2px solid #C0A080;
+            background-color: #FAF6F0;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px;
+            position: fixed;
+            z-index: 50;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Chosen Palette: Warm Neutrals (F9F8F6 background, C0A080 accent, E8E4DF secondary) with dark accents for prompts. -->
+    <!-- Application Structure Plan: Dashboard layout s boční navigací. Zvoleno tak, aby umožnilo zakladateli postupně prozkoumat kontext (Shrnutí), aktivně analyzovat systémy (Klasifikátor) a prohlédnout si akční kroky s prompty (Akční plán). Přidány specifické bloky pro AI agenty do Akčního plánu. -->
+    <!-- Visualization & Content Choices: 1) Prstencový graf -> Cíl: Ukázat rozložení rizik -> Interakce: Hover tooltips -> Knihovna: Chart.js. 2) Interaktivní klasifikátor -> Cíl: Aplikovat pravidla na konkrétní scénáře. 3) Prompt Boxy -> Cíl: Umožnit přímou implementaci -> Interakce: Kopírování do schránky přes custom JS řešení (document.execCommand). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col h-full shrink-0 z-20 shadow-sm hidden md:flex">
+        <div class="p-6 border-b border-gray-100">
+            <h1 class="text-xl font-bold text-gray-800 tracking-tight">&#9878;&#65039; AI Act Hub</h1>
+            <p class="text-xs text-gray-500 mt-1">Compliance pro Startupy</p>
+        </div>
+        <nav class="flex-1 py-4">
+            <button onclick="navigate('overview')" id="nav-overview" class="w-full text-left px-6 py-3 text-sm text-gray-600 hover:bg-gray-50 nav-active transition-colors">
+                &#128202; Manažerské shrnutí
+            </button>
+            <button onclick="navigate('classifier')" id="nav-classifier" class="w-full text-left px-6 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                &#129520; Klasifikátor systémů
+            </button>
+            <button onclick="navigate('action-plan')" id="nav-action-plan" class="w-full text-left px-6 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                &#10004;&#65039; Konkrétní akční plán
+            </button>
+            <button onclick="navigate('internal-policy')" id="nav-internal-policy" class="w-full text-left px-6 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                &#128101; Interní procesy a Tým
+            </button>
+        </nav>
+        <div class="p-4 border-t border-gray-100 bg-[#FDFCFB]">
+            <div class="text-xs text-gray-500">Status: <span class="text-green-600 font-medium">&#9679; Zákon v platnosti</span></div>
+        </div>
+    </aside>
+
+    <div class="md:hidden bg-white w-full border-b border-gray-200 p-4 flex justify-between items-center fixed top-0 z-30">
+        <h1 class="text-lg font-bold">&#9878;&#65039; AI Act Hub</h1>
+        <select onchange="navigate(this.value)" class="bg-gray-50 border border-gray-200 text-sm rounded-md p-2">
+            <option value="overview">Manažerské shrnutí</option>
+            <option value="classifier">Klasifikátor systémů</option>
+            <option value="action-plan">Akční plán</option>
+            <option value="internal-policy">Interní procesy</option>
+        </select>
+    </div>
+
+    <main class="flex-1 overflow-y-auto p-6 md:p-10 pt-20 md:pt-10 w-full relative">
+
+        <section id="overview" class="fade-in max-w-5xl mx-auto">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-3 text-gray-800">EU AI Act a váš Startup</h2>
+                <p class="text-gray-600 text-lg leading-relaxed">
+                    Tento dashboard překládá evropský Akt o umělé inteligenci (EU AI Act) do srozumitelných kroků pro váš AI startup. 
+                    Zaměřuje se na dopady pro vaše klientské aplikace (agentní workflows) i vaše interní vývojářské procesy.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-semibold mb-4 text-center">Typické rozložení rizik v AI Startupu</h3>
+                    <p class="text-sm text-gray-500 mb-4 text-center">Většina agentních úloh a interních nástrojů spadá pod omezené (Limited) nebo minimální riziko.</p>
+                    <div class="chart-container">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-center">
+                    <h3 class="text-lg font-semibold mb-4">Základní principy (Core Principles)</h3>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <span class="text-xl mr-3">&#128269;</span>
+                            <div>
+                                <h4 class="font-medium">Transparentnost je klíč (Title IV)</h4>
+                                <p class="text-sm text-gray-600">Pokud uživatelé komunikují s AI agentem nebo konzumují AI obsah, musí o tom být informováni. To je vaše hlavní povinnost.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-xl mr-3">&#128683;</span>
+                            <div>
+                                <h4 class="font-medium">Zakázané praktiky (Prohibited)</h4>
+                                <p class="text-sm text-gray-600">Vyhněte se manipulativní AI, sociálnímu skórování nebo biometrické kategorizaci na pracovišti. Zde hrozí přísné sankce.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-xl mr-3">&#128178;</span>
+                            <div>
+                                <h4 class="font-medium">Nasaditel (Deployer) vs. Tvůrce modelů</h4>
+                                <p class="text-sm text-gray-600">Pokud netrénujete základní (foundation) modely od nuly, jste pravděpodobně "Nasaditel". Vaše právní břemeno je výrazně nižší.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="classifier" class="hidden-section fade-in max-w-5xl mx-auto">
+             <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-3 text-gray-800">Klasifikátor AI systémů</h2>
+                <p class="text-gray-600 text-lg leading-relaxed">
+                    Identifikujte regulační povinnosti pro vaše konkrétní funkce. Klikněte na scénář, který odpovídá vašemu využití AI.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8" id="scenario-buttons">
+                <div class="risk-card bg-white p-4 rounded-lg border border-gray-200 text-center" onclick="assessRisk('agent')">
+                    <div class="text-2xl mb-2">&#129302;</div>
+                    <h3 class="font-medium text-sm">Zákaznický AI Agent / Chatbot</h3>
+                </div>
+                <div class="risk-card bg-white p-4 rounded-lg border border-gray-200 text-center" onclick="assessRisk('hr')">
+                    <div class="text-2xl mb-2">&#128188;</div>
+                    <h3 class="font-medium text-sm">AI filtrace životopisů</h3>
+                </div>
+                <div class="risk-card bg-white p-4 rounded-lg border border-gray-200 text-center" onclick="assessRisk('internal')">
+                    <div class="text-2xl mb-2">&#128187;</div>
+                    <h3 class="font-medium text-sm">Interní AI Copiloti (Kód)</h3>
+                </div>
+                <div class="risk-card bg-white p-4 rounded-lg border border-gray-200 text-center" onclick="assessRisk('generation')">
+                    <div class="text-2xl mb-2">&#128444;&#65039;</div>
+                    <h3 class="font-medium text-sm">Generování obsahu a obrázků</h3>
+                </div>
+            </div>
+
+            <div id="assessment-result" class="bg-white p-8 rounded-xl shadow-sm border border-gray-200 hidden">
+                <div class="flex items-center mb-4">
+                    <div id="risk-badge" class="px-3 py-1 rounded-full text-sm font-bold mr-4"></div>
+                    <h3 id="risk-title" class="text-xl font-bold"></h3>
+                </div>
+                <p id="risk-description" class="text-gray-700 mb-6"></p>
+                <h4 class="font-semibold mb-2">Povinné kroky k řešení:</h4>
+                <ul id="risk-actions" class="list-disc pl-5 text-sm text-gray-600 space-y-2">
+                </ul>
+            </div>
+        </section>
+
+        <section id="action-plan" class="hidden-section fade-in max-w-5xl mx-auto">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-3 text-gray-800">Klientský akční plán & Implementace</h2>
+                <p class="text-gray-600 text-lg leading-relaxed">
+                    Konkrétní kroky pro úpravu uživatelského rozhraní (UI) a architektury vaší aplikace. Obsahuje prompty pro vašeho autonomního AI vývojáře (agenta) umístěného v repozitáři.
+                </p>
+            </div>
+
+            <div class="space-y-8">
+                <!-- Action 1: Transparency -->
+                <div class="bg-white p-6 rounded-xl border-l-4 border-[#E0B050] shadow-sm">
+                    <div class="flex justify-between items-start md:items-center flex-col md:flex-row mb-4">
+                        <h3 class="text-lg font-bold">1. Implementace indikátorů transparentnosti</h3>
+                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs mt-2 md:mt-0 font-mono">Priorita: VYSOKÁ</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">Uživatelé musí jednoznačně vědět, že interagují s umělou inteligencí. To je základní požadavek pro "Limited Risk" systémy.</p>
+                    
+                    <div class="mt-4 bg-[#1E1E1E] rounded-lg border border-gray-700 overflow-hidden shadow-inner">
+                        <div class="bg-[#2D2D2D] px-4 py-2 flex justify-between items-center border-b border-gray-700">
+                            <span class="text-xs font-mono text-gray-300">&#129302; Prompt pro AI Agenta (Frontend)</span>
+                            <button onclick="copyToClipboard('prompt1')" class="text-xs text-[#C0A080] hover:text-white transition-colors bg-transparent border border-[#C0A080] rounded px-2 py-1 hover:bg-[#C0A080]">Kopírovat zadání</button>
+                        </div>
+                        <div class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap leading-relaxed" id="prompt1">Přečti si soubor AGENTS.md pro pochopení stacku a architektury frontend repozitáře. Tvým úkolem je zajistit soulad aplikace s pravidlem transparentnosti EU AI Act. 
+
+Vyhledej frontendové komponenty obsluhující uživatelský chat/vlákna. 
+1) Přidej logiku, která ke každé zprávě vygenerované umělou inteligencí vizuálně připojí štítek "[AI Agent]" nebo speciální ikonu odlišující ji od lidských odpovědí. 
+2) Uprav inicializační stav nového chatu tak, aby první uvítací zpráva explicitně obsahovala: "Dobrý den, jsem AI asistent. Upozorňujeme, že informace mohou být generovány umělou inteligencí." 
+Všechny úpravy musí respektovat stávající Tailwind/CSS design systém naší aplikace.</div>
+                    </div>
+                </div>
+
+                <!-- Action 2: Terms & Data Privacy -->
+                <div class="bg-white p-6 rounded-xl border-l-4 border-[#C0A080] shadow-sm">
+                    <div class="flex justify-between items-start md:items-center flex-col md:flex-row mb-4">
+                        <h3 class="text-lg font-bold">2. Aktualizace Podmínek a "Opt-out" správa dat</h3>
+                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs mt-2 md:mt-0 font-mono">Priorita: STŘEDNÍ</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">Musíte objasnit, jak jsou zpracovávána data předávaná foundation modelům třetích stran, a dát uživatelům možnost řídit využití jejich dat pro trénink.</p>
+                    
+                    <div class="mt-4 bg-[#1E1E1E] rounded-lg border border-gray-700 overflow-hidden shadow-inner">
+                        <div class="bg-[#2D2D2D] px-4 py-2 flex justify-between items-center border-b border-gray-700">
+                            <span class="text-xs font-mono text-gray-300">&#128295; Prompt pro AI Agenta (Fullstack)</span>
+                            <button onclick="copyToClipboard('prompt2')" class="text-xs text-[#C0A080] hover:text-white transition-colors bg-transparent border border-[#C0A080] rounded px-2 py-1 hover:bg-[#C0A080]">Kopírovat zadání</button>
+                        </div>
+                        <div class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap leading-relaxed" id="prompt2">Přečti si AGENTS.md pro pochopení struktury backendu a databáze. Pro zajištění compliance musíme dát uživatelům kontrolu nad daty.
+
+1) Frontend: V komponentě uživatelského profilu/nastavení vytvoř nový přepínač (toggle) s popiskem "Nepoužívat má data pro vylepšování AI modelů (Opt-out)".
+2) Backend/DB: Vytvoř příslušnou databázovou migraci, která přidá sloupec `ai_data_opt_out` (boolean, default: false) do tabulky uživatelů. Vytvoř API endpoint pro aktualizaci tohoto stavu z frontendu.
+3) Služby: V backendové třídě/službě, která volá externí LLM API (např. OpenAI), přidej kontrolu tohoto uživatelského nastavení. Pokud je `ai_data_opt_out` true, aplikace nesmí ukládat historii promtů do analytické DB a musí použít parametry API bránící tréninku třetí stranou, pokud to API umožňuje.</div>
+                    </div>
+                </div>
+                
+                <!-- Action 3: Human Oversight -->
+                <div class="bg-white p-6 rounded-xl border-l-4 border-[#80B090] shadow-sm">
+                    <div class="flex justify-between items-start md:items-center flex-col md:flex-row mb-4">
+                        <h3 class="text-lg font-bold">3. Implementace "Lidského dohledu" (Human Oversight)</h3>
+                        <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs mt-2 md:mt-0 font-mono">Priorita: STŘEDNÍ</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">Je doporučeno zajistit, aby uživatelé mohli jednoduše eskalovat selhání AI agenta na živého operátora.</p>
+                    
+                    <div class="mt-4 bg-[#1E1E1E] rounded-lg border border-gray-700 overflow-hidden shadow-inner">
+                        <div class="bg-[#2D2D2D] px-4 py-2 flex justify-between items-center border-b border-gray-700">
+                            <span class="text-xs font-mono text-gray-300">&#128187; Prompt pro AI Agenta (Fullstack)</span>
+                            <button onclick="copyToClipboard('prompt3')" class="text-xs text-[#C0A080] hover:text-white transition-colors bg-transparent border border-[#C0A080] rounded px-2 py-1 hover:bg-[#C0A080]">Kopírovat zadání</button>
+                        </div>
+                        <div class="p-4 text-sm font-mono text-gray-300 whitespace-pre-wrap leading-relaxed" id="prompt3">Přečti si AGENTS.md. Podle EU AI Act musíme aplikaci doplnit o funkci lidského dohledu.
+
+1) Frontend: Do hlavičky komponenty chatovacího okna přidej nenápadné, ale dostupné tlačítko "Předat lidskému operátorovi" (Zobrazuj ho pouze v aktivních vláknech s AI).
+2) Backend: Vytvoř POST endpoint `/api/chat/escalate`. Po zavolání tohoto endpointu uprav stav vlákna v databázi ze stavu `ai_active` na stav `human_requested`. 
+3) Logika: Zajisti, že jakmile je vlákno ve stavu `human_requested`, backendové služby přestanou automaticky odesílat uživatelské zprávy do LLM a místo toho vygenerují systémovou zprávu na frontend "Přepojuji na operátora...". Zároveň zkus implementovat odeslání základního notifikačního eventu (např. do logu nebo přes připravený webhookový modul pro podporu).</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="internal-policy" class="hidden-section fade-in max-w-5xl mx-auto pb-12">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-3 text-gray-800">Interní operace a Tým</h2>
+                <p class="text-gray-600 text-lg leading-relaxed">
+                    Jak AI Act ovlivňuje interní procesy vašeho startupu, nábor a pravidla pro vývojáře. Článek 4 nařizuje AI gramotnost napříč celou organizací.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <div class="text-3xl mb-3">&#128218;</div>
+                    <h3 class="text-xl font-bold mb-2">Povinná AI Gramotnost (AI Literacy)</h3>
+                    <p class="text-sm text-gray-600 mb-4">Podle článku 4 musí poskytovatelé a nasaditelé přijmout opatření k zajištění dostatečné úrovně "AI gramotnosti" svých zaměstnanců.</p>
+                    <div class="bg-[#FDFCFB] p-4 rounded border border-[#E8E4DF]">
+                        <h4 class="font-semibold text-sm mb-2">Kroky pro startup:</h4>
+                        <ul class="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                            <li>Zaveďte školení o rizicích halucinací a biasu (zkreslení) modelů.</li>
+                            <li>Bezpečnostní školení na "prompt injection" útoky pro vývojáře.</li>
+                            <li>Zapište interní směrnice definující, jaká data nesmí být vkládána do veřejných nástrojů (jako veřejný ChatGPT).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <div class="text-3xl mb-3">&#128187;</div>
+                    <h3 class="text-xl font-bold mb-2">Vývojářské AI nástroje</h3>
+                    <p class="text-sm text-gray-600 mb-4">Použití AI pro psaní kódu (GitHub Copilot, Cursor) představuje dle aktu z pohledu EU "Minimální riziko". Zůstávají však rizika IP a kvality kódu.</p>
+                    <div class="bg-[#FDFCFB] p-4 rounded border border-[#E8E4DF]">
+                        <h4 class="font-semibold text-sm mb-2">Doporučená interní pravidla:</h4>
+                        <ul class="list-disc pl-5 text-sm text-gray-700 space-y-1">
+                            <li>Mandatorní "Code Review" (živým člověkem) pro veškerý složitější AI vygenerovaný kód.</li>
+                            <li>Zákaz přímého nasazování raw AI kódu do produkce bez testování.</li>
+                            <li>Vedení seznamu povolených AI nástrojů ve firmě.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-[#D98080] md:col-span-2">
+                    <div class="text-3xl mb-3">&#9888;&#65039;</div>
+                    <h3 class="text-xl font-bold mb-2">Varování: HR a Náborová AI (High Risk)</h3>
+                    <p class="text-sm text-gray-600 mb-4">Pokud váš startup interně používá AI pro automatizované třídění životopisů (CV), hodnocení výkonu zaměstnanců nebo monitorování jejich chování, jedná se o systém <strong>VYSOCE RIZIKOVÝ (High Risk)</strong> podle Přílohy III (Annex III).</p>
+                    <p class="text-sm font-semibold text-[#D98080]">Silné doporučení: Pokud nemáte obrovské zdroje na proces posouzení shody (Conformity Assessment), komplexní logování a vedení dokumentace, vyhněte se nasazování plně autonomní AI pro personální rozhodování.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast">Prompt byl zkopírován do schránky! Můžete jej vložit do svého agenta.</div>
+
+    <script>
+        // Tab Navigation Logic
+        function navigate(sectionId) {
+            document.querySelectorAll('main > section').forEach(sec => {
+                sec.classList.add('hidden-section');
+            });
+            document.getElementById(sectionId).classList.remove('hidden-section');
+
+            if(window.innerWidth >= 768) {
+                document.querySelectorAll('aside nav button').forEach(btn => {
+                    btn.classList.remove('nav-active');
+                });
+                document.getElementById('nav-' + sectionId).classList.add('nav-active');
+            }
+        }
+
+        // Custom Copy to Clipboard Fallback (For iFrame support)
+        function copyToClipboard(elementId) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            
+            // Make text area invisible
+            textArea.style.position = "fixed";
+            textArea.style.top = "-9999px";
+            textArea.style.left = "-9999px";
+            
+            document.body.appendChild(textArea);
+            textArea.select();
+            textArea.setSelectionRange(0, 99999); // For mobile devices
+
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('Kopírování selhalo', err);
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // Toast Notification System
+        function showToast() {
+            const toast = document.getElementById("toast");
+            toast.className = "show";
+            setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+        }
+
+        // Risk Assessment Data (Classifier)
+        const riskData = {
+            'agent': {
+                category: 'Omezené riziko (Limited Risk)',
+                title: 'AI Chatboti a Zákazničtí Agenti',
+                color: 'bg-[#E0B050]',
+                textColor: 'text-white',
+                description: 'AI systémy určené k interakci s fyzickými osobami. Hlavním regulačním zájmem je zabránění podvodu/oklamání.',
+                actions: [
+                    'Implementujte vizuální transparentnost UI (uživatelé musí vědět, že mluví s AI).',
+                    'Poskytněte jasné instrukce o schopnostech a limitech agenta.',
+                    'Ochrana (Guardrails) proti generování nelegálního obsahu.'
+                ]
+            },
+            'hr': {
+                category: 'Vysoce rizikové (High Risk)',
+                title: 'AI pro Zaměstnanost a HR',
+                color: 'bg-[#D98080]',
+                textColor: 'text-white',
+                description: 'AI využívaná pro nábor, screening nebo hodnocení pracovního výkonu. Tyto systémy mají závažný dopad na živobytí lidí (Příloha III).',
+                actions: [
+                    'Vyžaduje plnohodnotný Systém řízení rizik (Risk Management System).',
+                    'Automatizované detailní logování operací.',
+                    'Zajištění lidského dohledu (Human-in-the-loop) u finálního rozhodnutí.',
+                    'Tvorba rozsáhlé technické dokumentace pro auditory.'
+                ]
+            },
+            'internal': {
+                category: 'Minimální riziko (Minimal Risk)',
+                title: 'Interní AI Copiloti a Skripty',
+                color: 'bg-[#80B090]',
+                textColor: 'text-white',
+                description: 'Nástroje jako copilot pro kód, překladače, analýza interních dat a návrháři e-mailů.',
+                actions: [
+                    'Žádné formální právní povinnosti v rámci AI Act.',
+                    'Silně se doporučuje zavést firemní pravidla pro využívání (Code of Conduct).',
+                    'Implementace povinného školení AI gramotnosti pro personál (Článek 4).'
+                ]
+            },
+            'generation': {
+                category: 'Omezené riziko (Limited Risk)',
+                title: 'Aplikace generující obsah/média',
+                color: 'bg-[#E0B050]',
+                textColor: 'text-white',
+                description: 'Systémy, které generují syntetický text, audio nebo obrázky (tzv. Deepfakes a další).',
+                actions: [
+                    'Zákonná povinnost zveřejnit, že obsah byl uměle vygenerován nebo zmanipulován (viditelný vodoznak / metadata).',
+                    'Speciální značení je vyžadováno pro deepfakes.',
+                    'Prostudujte si obchodní podmínky (API) modelů třetích stran, které k tomu využíváte.'
+                ]
+            }
+        };
+
+        // UI update for Classifier
+        function assessRisk(scenario) {
+            document.querySelectorAll('.risk-card').forEach(card => card.classList.remove('selected-risk'));
+            event.currentTarget.classList.add('selected-risk');
+
+            const data = riskData[scenario];
+            const resultDiv = document.getElementById('assessment-result');
+            const badge = document.getElementById('risk-badge');
+            const title = document.getElementById('risk-title');
+            const desc = document.getElementById('risk-description');
+            const actionsList = document.getElementById('risk-actions');
+
+            badge.className = `px-3 py-1 rounded-full text-sm font-bold mr-4 ${data.color} ${data.textColor}`;
+            badge.innerText = data.category;
+            title.innerText = data.title;
+            desc.innerText = data.description;
+            
+            actionsList.innerHTML = '';
+            data.actions.forEach(action => {
+                const li = document.createElement('li');
+                li.innerText = action;
+                actionsList.appendChild(li);
+            });
+
+            resultDiv.classList.remove('hidden');
+            resultDiv.classList.add('fade-in');
+        }
+
+        // Initialize Chart.js Document
+        document.addEventListener("DOMContentLoaded", () => {
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        'Minimální riziko (Interní nástroje, kód)', 
+                        'Omezené riziko (Agenti, Generátory)', 
+                        'Vysoce rizikové (HR, Skórování)'
+                    ],
+                    datasets: [{
+                        data: [65, 30, 5],
+                        backgroundColor: [
+                            '#80B090', 
+                            '#E0B050', 
+                            '#D98080'  
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 12
+                                },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(51, 51, 51, 0.9)',
+                            titleFont: { family: "'Inter', sans-serif", size: 13 },
+                            bodyFont: { family: "'Inter', sans-serif", size: 13 },
+                            padding: 12,
+                            cornerRadius: 8
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        });
+    </script>
+</body>
+</html>

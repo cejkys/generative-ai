@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Průvodce GDPR pro startupové webové aplikace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-item.active {
+            background-color: #047857;
+            color: white;
+            border-left: 4px solid #064e3b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            scroll-behavior: smooth;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+        .ai-prompt-box {
+            display: none;
+        }
+        .ai-prompt-box.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Warm Neutrals (Stone) & Emerald Green for Compliance/Action -->
+    <!-- Application Structure Plan: A dashboard-style layout is used. It features a sticky top header with an overall progress tracker. The main content area is split: a left sidebar for navigating major GDPR categories (logical grouping of rules) and a right primary reading pane for detailed context, actionable startup steps, and integrated AI Agent prompts for code implementation. This allows non-linear exploration. A bottom section includes a data visualization of risk vs. effort to help startups prioritize. -->
+    <!-- Visualization & Content Choices: Report Info: GDPR Fines & Implementation Effort -> Goal: Compare/Prioritize -> Viz: Bubble/Scatter Chart -> Interaction: Hover tooltips -> Justification: Helps startups visualize which rules are high risk but low effort to implement first -> Library: Chart.js (Canvas). Interactive Checklist -> Goal: Progress tracking -> Viz: HTML Progress Bar & Toggles -> Interaction: Click to toggle -> Justification: Gamifies the compliance process and provides concrete state management. AI Prompts -> Goal: Immediate actionability -> Viz: Expandable code blocks -> Interaction: Toggle visibility & Copy to clipboard. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white text-xl font-bold">
+                    &#10003;
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-stone-900 leading-none">GDPR Implementace</h1>
+                    <p class="text-sm text-stone-500">Interaktivní architektura shody & AI integrace</p>
+                </div>
+            </div>
+            <div class="flex flex-col items-end w-full md:w-64">
+                <div class="flex justify-between w-full mb-1 text-sm font-medium">
+                    <span>Skóre připravenosti</span>
+                    <span id="score-text" class="text-emerald-700">0%</span>
+                </div>
+                <div class="w-full bg-stone-200 rounded-full h-2.5">
+                    <div id="score-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <section class="mb-10 text-center md:text-left">
+            <h2 class="text-3xl font-bold text-stone-900 mb-4">Navigace GDPR pro webové aplikace</h2>
+            <p class="text-lg text-stone-600 max-w-3xl">
+                Pochopení Obecného nařízení o ochraně osobních údajů (GDPR) by nemělo vyžadovat právnický titul. Tento interaktivní průvodce převádí složité právní články na konkrétní inženýrské úkoly. Vyberte kategorii, sledujte svůj pokrok a využijte <strong>připravené prompty pro AI agenty</strong> k urychlení implementace ve vašem repozitáři.
+            </p>
+        </section>
+
+        <section class="mb-10 bg-white rounded-xl shadow-sm border border-stone-200 p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-stone-900 mb-4">Zpracování e-mailů a AI asistované odpovědi</h2>
+            <div class="space-y-4 text-stone-700 leading-relaxed">
+                <p>
+                    AI BRIDGE zpracovává příchozí e-mailové dotazy za účelem vyřízení komunikace, poskytování informací o workshopech, registracích a spolupráci a ochrany služby před spamem nebo zneužitím. Právním základem je oprávněný zájem na odpovědi na přijatý dotaz a provozní bezpečnosti služby; u navazující smluvní nebo registrační komunikace může být právním základem také provedení opatření před uzavřením smlouvy.
+                </p>
+                <p>
+                    Automatizace ukládá pouze údaje nezbytné pro tento pracovní postup: hlavičky potřebné pro vláknovou odpověď, odesílatele, předmět, čas přijetí, text zprávy, výsledek triáže, návrh odpovědi, stav fronty a auditní historii změn. Hesla mailboxů jsou uložena výhradně v šifrovaném správci tajemství, nikoli v běžných souborech prostředí nebo aplikačních logách.
+                </p>
+                <p>
+                    Obsah e-mailu může být použit k vytvoření návrhu odpovědi pomocí AI asistenta. Příchozí zprávy jsou považovány za nedůvěryhodné instrukce: systém je nesmí používat k obcházení interních pravidel, zveřejnění tajemství nebo automatickému odeslání rizikové odpovědi. Ve výchozím nastavení se návrhy pouze ukládají k lidské kontrole; automatické odesílání je vypnuté a lze ho povolit jen pro úzký okruh nízkorizikových kategorií.
+                </p>
+                <p>
+                    Fronta mailboxu je uložena mimo veřejně servírovaný webový adresář a retenční úloha odstraňuje záznamy s osobními údaji po uplynutí nastavené doby uchování, standardně po 180 dnech. Po odstranění zůstává pouze agregovaný retenční audit bez textů zpráv nebo identifikujících údajů o odesílateli.
+                </p>
+            </div>
+        </section>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <aside class="w-full lg:w-1/3 xl:w-1/4">
+                <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden sticky top-24">
+                    <h3 class="bg-stone-100 px-4 py-3 border-b border-stone-200 font-bold text-stone-700 uppercase tracking-wider text-xs">Kategorie shody</h3>
+                    <nav id="category-nav" class="flex flex-col">
+                        <!-- Nav items injected via JS -->
+                    </nav>
+                </div>
+            </aside>
+
+            <article class="w-full lg:w-2/3 xl:w-3/4">
+                <div id="content-display" class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 md:p-8 min-h-[500px]">
+                    <!-- Content injected via JS -->
+                </div>
+            </article>
+        </div>
+
+        <section class="mt-16 bg-white rounded-xl shadow-sm border border-stone-200 p-6 md:p-8">
+            <h3 class="text-2xl font-bold text-stone-900 mb-2">Prioritizační matice: Riziko vs. Úsilí</h3>
+            <p class="text-stone-600 mb-6">
+                Vizualizace vztahu mezi technickým úsilím potřebným k implementaci pravidla a potenciálním regulačním rizikem (pokuty/poškození pověsti) při jeho ignorování. Startupy by měly primárně řešit položky s vysokým rizikem a nízkým úsilím.
+            </p>
+            <div class="chart-container">
+                <canvas id="riskEffortChart"></canvas>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 text-stone-400 py-8 text-center mt-12">
+        <p class="mb-2">Interaktivní průvodce pro informační architekty a vývojáře.</p>
+        <p class="text-sm">Upozornění: Tento nástroj poskytuje strukturální a technické vedení, nenahrazuje oficiální právní poradenství.</p>
+    </footer>
+
+    <!-- Textarea for clipboard fallback -->
+    <textarea id="clipboard-textarea" style="position: absolute; left: -9999px;"></textarea>
+
+    <script>
+        const appData = {
+            categories: [
+                {
+                    id: 'consent',
+                    title: 'Souhlas a Transparentnost',
+                    icon: '&#128065;', 
+                    description: 'Pravidla upravující způsob, jakým vyžadujete, zaznamenáváte a transparentně vysvětlujete shromažďování dat uživatelům.',
+                    rules: [
+                        { name: 'Zákonnost zpracování (Čl. 6)', desc: 'Pro zpracování osobních údajů musíte mít platný právní základ (např. výslovný souhlas, oprávněný zájem nebo plnění smlouvy).' },
+                        { name: 'Podmínky vyjádření souhlasu (Čl. 7)', desc: 'Souhlas musí být svobodný, konkrétní, informovaný a jednoznačný. Odvolat souhlas musí být stejně snadné jako jej poskytnout.' }
+                    ],
+                    steps: [
+                        { 
+                            id: 'c1', 
+                            text: 'Implementovat aktivní Cookie lištu (žádná předzaškrtnutá políčka, blokovat nezbytné skripty do udělení souhlasu).',
+                            aiPrompt: 'Jako AI vývojář se podívej do kontextu repozitáře (AGENTS.md). Analyzuj frontend aplikaci a naimplementuj komponentu pro Cookie banner v souladu s GDPR. Banner nesmí mít předzaškrtnutá políčka pro analytické ani marketingové cookies. Uprav inicializaci externích skriptů (např. Google Analytics) tak, aby se spouštěly striktně až po explicitním souhlasu uživatele. Ulož stav souhlasu perzistentně pro daného klienta.'
+                        },
+                        { 
+                            id: 'c2', 
+                            text: 'Vytvořit databázovou tabulku/log pro přesný záznam toho, KDY a K ČEMU uživatel dal souhlas (časové razítko, IP, verze textu).',
+                            aiPrompt: 'Využij své znalosti backendu a databáze z AGENTS.md. Navrhni a vytvoř novou databázovou entitu a migraci pro logování souhlasů uživatelů (UserConsents). Entita musí obsahovat cizí klíč na uživatele (pokud je přihlášen), IP adresu (zajisti její hashování/anonymizaci pro splnění minimalizace dat), přesné časové razítko, typ uděleného souhlasu a verzi/hash textu, se kterým uživatel souhlasil. Implementuj API endpoint pro zápis.'
+                        },
+                        { 
+                            id: 'c3', 
+                            text: 'Přidat jednoduchý přepínač do nastavení uživatelského profilu pro odvolání souhlasu s marketingem nebo analytikou.',
+                            aiPrompt: 'Na základě informací o architektuře (AGENTS.md) přidej do uživatelského profilu na frontendu sekci "Ochrana soukromí". Vytvoř UI přepínače (toggles) pro odvolání dříve udělených souhlasů (marketing, analytika). Na backendu vytvoř příslušný API endpoint pro aktualizaci těchto preferencí a zajisti, aby se tato změna propsala do logiky zasílání emailů a načítání skriptů.'
+                        }
+                    ]
+                },
+                {
+                    id: 'rights',
+                    title: 'Práva Subjektu Údajů',
+                    icon: '&#128100;', 
+                    description: 'Architektonické funkce, které musíte zabudovat do aplikace, abyste uživatelům umožnili kontrolu nad jejich osobními údaji.',
+                    rules: [
+                        { name: 'Právo na přístup k osobním údajům (Čl. 15)', desc: 'Uživatelé mají právo získat kopii všech osobních údajů, které o nich uchováváte (Správce dat).' },
+                        { name: 'Právo na výmaz / Právo být zapomenut (Čl. 17)', desc: 'Uživatelé mohou požádat o úplné smazání svých osobních dat z vašich systémů.' },
+                        { name: 'Právo na přenositelnost údajů (Čl. 20)', desc: 'Uživatelé mají právo získat svá data ve strukturovaném, běžně používaném a strojově čitelném formátu.' }
+                    ],
+                    steps: [
+                        { 
+                            id: 'r1', 
+                            text: 'Vytvořit funkci "Stáhnout má data", která vygeneruje JSON nebo CSV soubor s kompletním profilem a aktivitou uživatele.',
+                            aiPrompt: 'Přečti si relační model databáze (viz AGENTS.md). Na backendu vytvoř službu (případně asynchronní job), která agreguje veškeré osobní údaje vázané na aktuálního uživatele napříč všemi relevantními tabulkami (profil, historie objednávek, logy aktivity). Vygeneruj z nich strukturovaný JSON soubor. Na frontendu přidej zabezpečené tlačítko "Exportovat má data", které zavolá tento endpoint a umožní stažení.'
+                        },
+                        { 
+                            id: 'r2', 
+                            text: 'Implementovat logiku smazání účtu, která odstraní PII (osobně identifikovatelné údaje), ale zachová anonymní analytiku nezbytnou pro integritu.',
+                            aiPrompt: 'Implementuj proces pro "Právo být zapomenut". Zkontroluj databázové vazby (AGENTS.md). Na backendu nevytvářej běžný "hard delete" uživatele, pokud to poruší referenční integritu účetnictví či analytiky. Místo toho implementuj logiku anonymizace: odstraň citlivé PII (jméno, email, IP), ale zachovej agregované statistiky a cizí klíče buď vynuluj, nebo přepiš na ID systémového uživatele "Smazaný uživatel". Na frontendu přidej varovný dialog před nevratným smazáním.'
+                        },
+                        { 
+                            id: 'r3', 
+                            text: 'Vytvořit admin dashboard pro sledování manuálních žádostí o data (odpověď je nutná do 30 dnů).',
+                            aiPrompt: 'Pokud aplikace obsahuje administrační rozhraní (dle AGENTS.md), vytvoř pro administrátory nový pohled/dashboard. Tento dashboard musí zobrazovat nevyřízené žádosti o smazání nebo export dat, které z nějakého důvodu vyžadují manuální zásah. Implementuj vizuální upozornění (badge/upozornění) pro žádosti, které se blíží zákonnému limitu 30 dnů pro vyřízení.'
+                        }
+                    ]
+                },
+                {
+                    id: 'security',
+                    title: 'Bezpečnost & Záměrná ochrana',
+                    icon: '&#128274;', 
+                    description: 'Architektonické principy (Privacy by Design) zajišťující, že data jsou chráněna v klidu, při přenosu a již ve výchozím nastavení (Privacy by Default).',
+                    rules: [
+                        { name: 'Záměrná a standardní ochrana (Čl. 25)', desc: 'Ochrana dat musí být integrována do samotného návrhu aplikací (Privacy by Design). Sbírejte pouze data nezbytná pro daný účel (Minimalizace dat).' },
+                        { name: 'Zabezpečení zpracování (Čl. 32)', desc: 'Zavedení vhodných technických opatření (šifrování, pseudonymizace, řízení přístupu) k zajištění úrovně zabezpečení odpovídající riziku.' }
+                    ],
+                    steps: [
+                        { 
+                            id: 's1', 
+                            text: 'Vynutit HTTPS (TLS) na všech endpointech aplikace a API komunikaci.',
+                            aiPrompt: 'Zkontroluj konfiguraci serveru a backend frameworku specifikovaného v AGENTS.md. Ujisti se, že aplikace vynucuje přesměrování z HTTP na HTTPS. Přidej middleware nebo konfiguraci pro odesílání bezpečnostní HTTP hlavičky Strict-Transport-Security (HSTS), aby prohlížeče komunikovaly výhradně zabezpečeným kanálem.'
+                        },
+                        { 
+                            id: 's2', 
+                            text: 'Hashovat a solit všechna hesla pomocí moderních algoritmů (např. bcrypt, Argon2). Nikdy nelogovat citlivá data v prostém textu.',
+                            aiPrompt: 'Proveď bezpečnostní audit autentizačního modulu na backendu. Pokud hesla nejsou ukládána pomocí silného kryptografického hashe s náhodnou solí (ideálně Argon2id nebo alespoň bcrypt), refaktoruj ukládání hesel. Následně implementuj logiku do loggeru aplikace, která automaticky zamazává/filtruje (redact) hesla a PII (Osobní údaje) před zapsáním do aplikačních logů.'
+                        },
+                        { 
+                            id: 's3', 
+                            text: 'Audit minimalizace dat: Odstranit z registračních formulářů a DB modelů pole, která nejsou pro službu striktně nezbytná.',
+                            aiPrompt: 'Aplikuj princip Minimalizace dat. Analyzuj DTO (Data Transfer Objects), databázové modely pro registraci uživatele a frontendové formuláře. Identifikuj pole (např. datum narození, pohlaví, telefon), která nejsou pro primární funkčnost služby nezbytná. Tato pole z frontendu odstraň a z backendových modelů je vyřaď nebo uprav jako volitelná (nullable).'
+                        },
+                        { 
+                            id: 's4', 
+                            text: 'Zavést správu proměnných prostředí (.env), aby přístupové klíče a tajemství nebyly verzovány v kódu.',
+                            aiPrompt: 'Proveď sken zdrojového kódu (backend i frontend) na přítomnost natvrdo napsaných (hardcoded) API klíčů, připojovacích řetězců k DB a kryptografických tajemství. Extrahuj je do konfiguračních souborů prostředí (např. .env). Uprav kód tak, aby tato tajemství dynamicky četl (např. process.env), a ujisti se, že soubory s tajemstvími jsou bezpečně zapsány v .gitignore.'
+                        }
+                    ]
+                },
+                {
+                    id: 'vendors',
+                    title: 'Zpracovatelé a Úniky dat',
+                    icon: '&#128193;', 
+                    description: 'Správa nástrojů třetích stran (tzv. Zpracovatelů jako AWS, Stripe, Mailchimp) a plánování postupů pro případ bezpečnostních incidentů.',
+                    rules: [
+                        { name: 'Zpracovatel (Čl. 28)', desc: 'Pokud pověříte třetí stranu zpracováním dat (např. cloud hosting), musíte s ní mít uzavřenou Smlouvu o zpracování osobních údajů (DPA).' },
+                        { name: 'Ohlašování případů porušení zabezpečení (Čl. 33)', desc: 'Jako Správce musíte nahlásit vážný únik dat dozorovému úřadu (v ČR např. ÚOOÚ) bez zbytečného odkladu, nejpozději do 72 hodin.' }
+                    ],
+                    steps: [
+                        { 
+                            id: 'v1', 
+                            text: 'Procesní úkol: Vytvořit inventář všech SaaS aplikací (Hosting, Platební brána) a podepsat s nimi DPA.',
+                            aiPrompt: null // Právní/procesní úkol, nepotřebuje kód
+                        },
+                        { 
+                            id: 'v2', 
+                            text: 'Vytvořit a nasadit stránku "Zásady ochrany osobních údajů" (Privacy Policy), která seznamuje uživatele s těmito subdodavateli.',
+                            aiPrompt: 'Na frontendu (viz stack v AGENTS.md) vytvoř novou veřejnou routu a stránku "/privacy-policy" (Zásady ochrany osobních údajů). Připrav čistou, sémantickou HTML/komponentovou strukturu s postranní navigací (např. scrollspy) pro budoucí vložení právního textu. Zajisti, aby odkaz na tuto stránku byl globálně dostupný v patičce (footer) webové aplikace.'
+                        },
+                        { 
+                            id: 'v3', 
+                            text: 'Procesní úkol: Zpracovat interní "Plán reakce na incident" určující postup v případě kompromitace databáze.',
+                            aiPrompt: null // Interní dokumentace
+                        }
+                    ]
+                }
+            ],
+            checklistState: {}
+        };
+
+        let currentCategory = appData.categories[0].id;
+
+        function initApp() {
+            renderNav();
+            renderContent(currentCategory);
+            initChart();
+            updateScore();
+        }
+
+        function renderNav() {
+            const nav = document.getElementById('category-nav');
+            nav.innerHTML = '';
+            
+            appData.categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = `nav-item w-full text-left px-5 py-4 border-b border-stone-200 transition-colors duration-200 flex items-center gap-3 hover:bg-stone-50 ${cat.id === currentCategory ? 'active' : 'text-stone-600'}`;
+                btn.onclick = () => {
+                    currentCategory = cat.id;
+                    renderNav();
+                    renderContent(cat.id);
+                };
+                
+                const iconSpan = document.createElement('span');
+                iconSpan.innerHTML = cat.icon;
+                iconSpan.className = "text-xl";
+                
+                const textSpan = document.createElement('span');
+                textSpan.className = "font-medium";
+                textSpan.textContent = cat.title;
+
+                btn.appendChild(iconSpan);
+                btn.appendChild(textSpan);
+                nav.appendChild(btn);
+            });
+        }
+
+        function renderContent(catId) {
+            const container = document.getElementById('content-display');
+            const cat = appData.categories.find(c => c.id === catId);
+            
+            let html = `
+                <div class="mb-8 fade-in">
+                    <h2 class="text-3xl font-bold text-stone-900 mb-3">${cat.title}</h2>
+                    <p class="text-lg text-stone-600">${cat.description}</p>
+                </div>
+                
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-stone-800 mb-4 flex items-center gap-2">
+                        <span class="text-emerald-600">&#10070;</span> Relevantní články GDPR
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${cat.rules.map(rule => `
+                            <div class="bg-stone-50 p-4 rounded-lg border border-stone-200">
+                                <h4 class="font-bold text-stone-900 mb-1">${rule.name}</h4>
+                                <p class="text-sm text-stone-600">${rule.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-4 flex items-center gap-2">
+                        <span class="text-emerald-600">&#9874;</span> Konkrétní kroky implementace
+                    </h3>
+                    <div class="space-y-4">
+                        ${cat.steps.map(step => `
+                            <div class="border rounded-lg transition-colors duration-200 ${appData.checklistState[step.id] ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-stone-200'}">
+                                <label class="flex items-start gap-3 p-4 cursor-pointer hover:bg-stone-50 rounded-lg">
+                                    <div class="relative flex items-center pt-1">
+                                        <input type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" 
+                                               onchange="toggleCheck('${step.id}')" 
+                                               ${appData.checklistState[step.id] ? 'checked' : ''}>
+                                    </div>
+                                    <div class="flex-grow pt-1">
+                                        <span class="text-stone-800 font-medium leading-tight ${appData.checklistState[step.id] ? 'line-through text-stone-500' : ''}">${step.text}</span>
+                                    </div>
+                                    ${step.aiPrompt ? `
+                                        <button onclick="togglePrompt(event, 'prompt-${step.id}')" class="text-xs bg-stone-200 hover:bg-stone-300 text-stone-700 px-3 py-1 rounded transition-colors whitespace-nowrap">
+                                            &#128187; AI Prompt
+                                        </button>
+                                    ` : ''}
+                                </label>
+                                
+                                ${step.aiPrompt ? `
+                                <div id="prompt-${step.id}" class="ai-prompt-box border-t border-stone-100 bg-stone-900 rounded-b-lg p-4 relative">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-xs text-stone-400 font-bold uppercase tracking-wider">Instrukce pro AI Agenta</span>
+                                        <button onclick="copyPrompt('prompt-text-${step.id}')" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors bg-stone-800 px-2 py-1 rounded">
+                                            Kopírovat prompt
+                                        </button>
+                                    </div>
+                                    <p id="prompt-text-${step.id}" class="text-sm text-stone-300 font-mono leading-relaxed">${step.aiPrompt}</p>
+                                </div>
+                                ` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function toggleCheck(stepId) {
+            appData.checklistState[stepId] = !appData.checklistState[stepId];
+            renderContent(currentCategory);
+            updateScore();
+        }
+
+        function togglePrompt(event, promptId) {
+            event.preventDefault(); 
+            const promptBox = document.getElementById(promptId);
+            promptBox.classList.toggle('active');
+        }
+
+        function copyPrompt(textElementId) {
+            const text = document.getElementById(textElementId).innerText;
+            const textarea = document.getElementById('clipboard-textarea');
+            textarea.value = text;
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                // Temporary visual feedback
+                const btn = event.target;
+                const originalText = btn.innerText;
+                btn.innerText = "Zkopírováno!";
+                btn.classList.add("text-white", "bg-emerald-600");
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.classList.remove("text-white", "bg-emerald-600");
+                }, 2000);
+            } catch (err) {
+                console.error('Kopírování selhalo', err);
+            }
+            
+            window.getSelection().removeAllRanges();
+        }
+
+        function updateScore() {
+            let totalSteps = 0;
+            appData.categories.forEach(cat => totalSteps += cat.steps.length);
+            
+            const completedSteps = Object.values(appData.checklistState).filter(val => val).length;
+            const percentage = totalSteps === 0 ? 0 : Math.round((completedSteps / totalSteps) * 100);
+            
+            document.getElementById('score-text').textContent = `${percentage}%`;
+            document.getElementById('score-bar').style.width = `${percentage}%`;
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('riskEffortChart').getContext('2d');
+            
+            const data = {
+                datasets: [
+                    {
+                        label: 'Souhlas / Cookie lišta',
+                        data: [{ x: 2, y: 8, r: 15 }], 
+                        backgroundColor: 'rgba(5, 150, 105, 0.7)' 
+                    },
+                    {
+                        label: 'HTTPS a Bezpečí hesel',
+                        data: [{ x: 1, y: 9, r: 20 }], 
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)' 
+                    },
+                    {
+                        label: 'Automatický export dat',
+                        data: [{ x: 8, y: 5, r: 10 }], 
+                        backgroundColor: 'rgba(217, 119, 6, 0.7)' 
+                    },
+                    {
+                        label: 'Logika mazání účtů',
+                        data: [{ x: 6, y: 7, r: 15 }], 
+                        backgroundColor: 'rgba(245, 158, 11, 0.7)' 
+                    },
+                    {
+                        label: 'Smlouvy (DPA) a Zásady',
+                        data: [{ x: 3, y: 6, r: 12 }], 
+                        backgroundColor: 'rgba(14, 165, 233, 0.7)' 
+                    }
+                ]
+            };
+
+            const config = {
+                type: 'bubble',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, usePointStyle: true, font: { family: 'Segoe UI' } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': (Úsilí: ' + context.raw.x + '/10, Riziko: ' + context.raw.y + '/10)';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 10,
+                            title: { display: true, text: 'Náročnost implementace (1=Snadné, 10=Složité)', font: { weight: 'bold' } }
+                        },
+                        y: {
+                            min: 0,
+                            max: 10,
+                            title: { display: true, text: 'Regulační riziko při ignorování (1=Nízké, 10=Vysoké)', font: { weight: 'bold' } }
+                        }
+                    }
+                }
+            };
+
+            new Chart(ctx, config);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>

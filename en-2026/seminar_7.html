@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 7 — Running an LLM locally, behind your abstraction layer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 7</span>
+      <h1 class="unit__title">Running an LLM locally, behind your abstraction layer</h1>
+      <p class="unit__lede">
+        Run an open-source model on your own VPS, plug it into the seminar-6 abstraction layer, and
+        compare it with the API — then switch back, having seen exactly where weak hardware draws the line.
+      </p>
+    </header>
+
+    <p>
+      So far every smart feature has called the OpenAI API. In this seminar you run an open-source model
+      <strong>directly on your VPS</strong>, plug it into the <strong>LLM abstraction layer</strong> you built
+      in seminar 6, and point a smart feature at it. Because the course server is deliberately weak (2 vCPU,
+      no GPU), this turns into an honest demonstration: the small model that fits is <strong>slower and
+      noticeably worse</strong>, so at the end you switch the feature back to the API and stop the local
+      model. The point is not that local LLMs are bad -- it is that the <strong>same wiring on powerful
+      hardware</strong> would run a large local model that works just as well.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_6.html" target="_blank" rel="noopener noreferrer">Seminar 6</a> finished: your app is deployed at <code>https://&lt;surname&gt;.aibr.cz</code>, its smart features run through the backend <strong>LLM abstraction layer</strong>, and Docker + Traefik are in place.</li>
+          <li>You are connected to the server in VS Code (Remote-SSH).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>A local LLM stack (<strong>Ollama + Open WebUI</strong>) running in Docker on <code>https://llm.&lt;surname&gt;.aibr.cz</code>.</li>
+      <li>Your <strong>abstraction layer extended</strong> to switch between the OpenAI provider and the local model by configuration -- no feature code changes.</li>
+      <li>A hands-on <strong>comparison</strong> showing the small local model is not good enough on this hardware.</li>
+      <li>The feature <strong>switched back to the API</strong> and the local containers <strong>stopped</strong> to reclaim RAM.</li>
+      <li>A clear understanding of <em>when</em> local makes sense, and how better hardware changes the story.</li>
+    </ul>
+
+    <h2>1) Quick check</h2>
+    <p>Connect to the server in VS Code (Remote-SSH) and confirm the ground is in place:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s7-check">Copy</button>
+      </div>
+      <pre><code id="s7-check">claude --version
+docker --version
+docker ps           # traefik and your app containers are running</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If something is missing, go back to the earlier seminars. There is no n8n yet -- that comes later --
+        so do not expect an n8n container here.
+      </p>
+    </div>
+
+    <h2>2) Why run a model locally</h2>
+    <p>
+      Until now every token your app sends has gone to OpenAI: a third party sees your data, and you pay per
+      token. A <strong>local model</strong> runs on your own VPS -- nothing leaves the server, there are no
+      per-token costs once it is downloaded, and it works without internet.
+    </p>
+    <p>
+      The trade-off is <strong>quality and speed</strong>. A model small enough to run on 2 vCPU without a GPU
+      is nowhere near a commercial cloud model. For a short chat, classification, extraction, or reranking it
+      can be enough; for heavy generation it is not. This seminar deploys such a model, wires it into your
+      app, and lets you judge for yourself.
+    </p>
+
+    <h2>3) Where models live: Hugging Face</h2>
+    <p>
+      The main hub is <a href="https://huggingface.co" target="_blank" rel="noopener noreferrer"><strong>Hugging Face</strong></a>
+      -- a registry of open models with search, <em>model cards</em> (how a model was trained, on what, with
+      what limits), licences, and community benchmarks. Smaller alternatives exist
+      (<a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Ollama Library</a>,
+      Kaggle Models), but Hugging Face covers almost everything you need.
+    </p>
+    <p>What to look at when choosing:</p>
+    <ul>
+      <li><strong>Parameter count</strong> (<code>1B</code>, <code>3B</code>, <code>8B</code>, … -- B = billions). Bigger = smarter, but needs more RAM.</li>
+      <li><strong>Quantization</strong> (<code>Q4_K_M</code>, <code>Q5_K_M</code>, <code>Q8_0</code>, …) -- compressing the weights to lower precision so the model is several times smaller and fits modest RAM, at a small quality cost. <code>Q4_K_M</code> is often the sweet spot; higher number = bigger and better, lower = smaller and weaker. These files use the <code>.gguf</code> extension.</li>
+      <li><strong>Licence.</strong> <code>Apache 2.0</code> and <code>MIT</code> are worry-free. <code>Llama Community License</code> (Meta) allows only limited commercial use. Some models have their own restrictions.</li>
+      <li><strong>Languages.</strong> The model card lists officially supported languages -- often shorter than you expect. For stronger non-English output, <strong>Qwen2.5</strong> or <strong>Gemma 2</strong> have broader multilingual coverage.</li>
+      <li><strong>Recency.</strong> Last-updated date and download count show how alive a model is. In 2026, models older than a year are usually superseded.</li>
+    </ul>
+
+    <h2>4) Your server's hardware</h2>
+    <p>
+      You recorded the machine in <code>~/CLAUDE.md</code> back in seminar 3. Re-check what is free
+      <strong>right now</strong>, with the app running:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s7-hw">Copy</button>
+      </div>
+      <pre><code id="s7-hw">lscpu | grep -E 'Model name|^CPU\(s\)'   # cores
+free -h                                  # RAM: total / used / available
+lspci | grep -i vga                      # GPU (a typical VPS has none)
+df -h /                                  # free disk (a model is ~1-2 GB)</code></pre>
+    </div>
+    <p>Rough RAM needs for <code>Q4_K_M</code> on CPU:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Model size</th><th>RAM (Q4)</th><th>Suitable for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>~1B</td><td>~1 GB</td><td>small VPS, Raspberry Pi 5</td></tr>
+          <tr><td>~3B</td><td>~2-3 GB</td><td>ordinary cloud VPS</td></tr>
+          <tr><td>~7-8B</td><td>~5-6 GB</td><td>desktop / stronger VPS</td></tr>
+          <tr><td>~13B</td><td>~9-10 GB</td><td>workstation</td></tr>
+          <tr><td>~30B+</td><td>20+ GB</td><td>dedicated hardware or GPU</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The course VPS has roughly <strong>2 vCPU, ~3.7 GB RAM, no GPU</strong>, and your app is already using
+      some of it. So we pick a model that fits <em>alongside</em> the running app:
+    </p>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <a href="https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF" target="_blank" rel="noopener noreferrer"><code>bartowski/Llama-3.2-1B-Instruct-GGUF</code></a>
+        in <code>Q4_K_M</code> (~0.8 GB on disk, ~1 GB in RAM). Alternatives: <strong>Qwen2.5 1.5B
+        Instruct</strong> (Apache 2.0, stronger at code/maths and non-English), or <strong>TinyLlama
+        1.1B</strong> (even smaller, clearly weaker).
+      </p>
+    </div>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>We keep the app running.</strong> Stopping it would take <code>https://&lt;surname&gt;.aibr.cz</code>
+        offline, so we do not free RAM that way -- we simply choose a model small enough to coexist. Without a
+        GPU, expect only a few tokens per second.
+      </p>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Model IDs drift.</strong> These repositories are examples; check Hugging Face for a current
+        small instruct model with a permissive licence if one is gone.
+      </p>
+    </div>
+
+    <h2>5) Deploy a local LLM with Claude Code</h2>
+    <p>
+      We use <a href="https://ollama.com" target="_blank" rel="noopener noreferrer"><strong>Ollama</strong></a>
+      as the inference runtime (it downloads and runs GGUF models) and
+      <a href="https://github.com/open-webui/open-webui" target="_blank" rel="noopener noreferrer"><strong>Open WebUI</strong></a>
+      as the chat UI. Both run in Docker and join your existing Traefik network, so the chat lands on
+      <code>https://llm.&lt;surname&gt;.aibr.cz</code> over HTTPS with no extra manual config.
+    </p>
+    <p>On the server, prepare a directory and start Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s7-deploy-dir">Copy</button>
+      </div>
+      <pre><code id="s7-deploy-dir">mkdir -p ~/local-llm
+cd ~/local-llm
+claude</code></pre>
+    </div>
+    <p>Paste this prompt:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s7-deploy-prompt">Copy</button>
+      </div>
+      <pre><code id="s7-deploy-prompt">In the current directory (~/local-llm) deploy a locally-run open-source LLM I can
+chat with in the browser and that my app can also call over HTTP. Goal: a chat UI
+on my own subdomain answered by a local model -- no OpenAI API, no internet at
+inference time.
+
+Take the steps from current docs (ollama.com/docs, github.com/ollama/ollama,
+github.com/open-webui/open-webui, huggingface.co/docs/hub/ollama). Versions and
+flags change between releases, so verify them.
+
+Hard constraints:
+- Ollama and Open WebUI run in Docker via docker-compose in ~/local-llm, not on
+  the host directly.
+- Join the containers to the existing Traefik network and expose the chat UI over
+  HTTPS at llm.&lt;surname&gt;.aibr.cz. Find the real server name (&lt;surname&gt;) from
+  ~/CLAUDE.md or the Traefik labels of other services -- do not guess.
+- Pull bartowski/Llama-3.2-1B-Instruct-GGUF in Q4_K_M. Ollama pulls straight from
+  Hugging Face via hf.co/&lt;user&gt;/&lt;repo&gt;:&lt;quant&gt;. Pull after the container is up
+  (e.g. docker compose exec).
+- Auth: rely on Open WebUI's built-in auth (first registered account is admin).
+  Disable open sign-up with ENABLE_SIGNUP=False in ~/local-llm/.env (chmod 600).
+- Persistence: the model and chat history survive a reboot (named volumes).
+- Set conservative memory limits (Ollama + Open WebUI together ~2.5 GB) so the
+  running app is not starved. Do NOT stop my app -- it must stay live at
+  &lt;surname&gt;.aibr.cz.
+
+When done, show me:
+1. docker compose ps and the last ~20 log lines of each container,
+2. ~/local-llm/docker-compose.yml and the variable names in ~/local-llm/.env,
+3. an end-to-end test: send "Hi, introduce yourself in one sentence." and return
+   the model's reply,
+4. update ~/CLAUDE.md with the new LLM containers: subdomain, model, data
+   location, how to add another model, how to start and stop them.</code></pre>
+    </div>
+
+    <h2>6) Chat with it and feel the difference</h2>
+    <p>
+      Open <code>https://llm.&lt;surname&gt;.aibr.cz</code>. The first account you register becomes admin;
+      further sign-ups are blocked. Try a few prompts -- and put the same ones to ChatGPT or Claude to
+      compare:
+    </p>
+    <ul>
+      <li>"Introduce yourself in one sentence."</li>
+      <li>"Write a Python function that returns the factorial of a number."</li>
+      <li>"Explain the difference between <code>let</code> and <code>const</code> in JavaScript, briefly."</li>
+    </ul>
+    <p>
+      The first request takes a few seconds to warm up (the model loads into memory); later ones are faster.
+      You will notice the answers are slower to appear and rougher than the cloud models -- that is expected
+      for a 1B model on CPU.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        To add another model later:
+        <code>docker compose exec ollama ollama pull hf.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M</code>,
+        then pick it from the dropdown after a refresh. Or just ask Claude Code to do it.
+      </p>
+    </div>
+
+    <h2>7) Wire the local model into your abstraction layer</h2>
+    <p>
+      This is the point of the seminar. In <a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a>
+      you built an LLM abstraction layer designed so the provider could be swapped "without touching feature
+      code." Now we do exactly that. Ollama exposes an <strong>OpenAI-compatible API</strong>, so the same
+      client works against it -- only the base URL and model change.
+    </p>
+    <p>Start Claude Code in your app repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s7-claude-repo">Copy</button>
+      </div>
+      <pre><code id="s7-claude-repo">cd ~/&lt;repo&gt;
+claude</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s7-abstraction-prompt">Copy</button>
+      </div>
+      <pre><code id="s7-abstraction-prompt">Extend the backend LLM abstraction layer so it can use the local Ollama model
+instead of OpenAI, selected purely by configuration -- without changing any
+feature code.
+
+- Ollama exposes an OpenAI-compatible API at http://&lt;ollama-service&gt;:11434/v1
+  inside the Docker network. Reuse the existing OpenAI client but point it at that
+  base URL when the local provider is selected (a dummy API key is fine for
+  Ollama).
+- Add env config read from .env, defaulting to openai:
+  LLM_PROVIDER=openai|local
+  LLM_BASE_URL=...            (the Ollama OpenAI-compatible URL, for local)
+  LLM_LOCAL_MODEL=hf.co/bartowski/Llama-3.2-1B-Instruct-GGUF:Q4_K_M
+- Make sure the backend container shares a Docker network with the Ollama
+  container so it can reach it by service name (adjust the compose networks if
+  needed).
+- Keep every existing test green; add a test that the provider switch picks the
+  right client (mock both). Never call a real API in tests.
+
+Then switch ONE smart feature to the local model so we can compare it fairly.
+Follow CLAUDE.md (test-driven, lint clean). Commit and push.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Because everything goes through the abstraction layer, this is a <strong>configuration change</strong>,
+        not a rewrite. Your feature code calls the same <code>LLM service</code>; only which model answers
+        changes.
+      </p>
+    </div>
+
+    <h2>8) Compare on a real feature -- the honest result</h2>
+    <p>Rebuild the backend so it uses the local provider, then exercise the smart feature you switched:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s7-compare-prompt">Copy</button>
+      </div>
+      <pre><code id="s7-compare-prompt">Redeploy the backend with the local provider active (docker compose up -d
+--build). Then run the smart feature that now uses the local model and show me,
+side by side, the local result and the OpenAI result for the same input --
+including how long each took.</code></pre>
+    </div>
+    <p>Judge it on <strong>your own feature</strong>, not a toy prompt. On 2 vCPU with a 1B model you will typically see:</p>
+    <ul>
+      <li><strong>Latency</strong> of several seconds (vs sub-second from the API).</li>
+      <li><strong>Weaker output</strong> -- shakier structured extraction, less reliable formatting, worse non-English.</li>
+    </ul>
+    <p>
+      For most real features this is <strong>not good enough</strong>, and that is a legitimate finding, not a
+      failure. You now know exactly where the line is on this hardware.
+    </p>
+
+    <h2>9) Switch back to the API, and stop the local model</h2>
+    <p>Flip the feature back to the reliable provider and reclaim the RAM:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s7-switchback-prompt">Copy</button>
+      </div>
+      <pre><code id="s7-switchback-prompt">Switch the app back to OpenAI: set LLM_PROVIDER=openai in the server .env and
+redeploy the backend (docker compose up -d --build). Verify the smart feature
+works well again on https://&lt;surname&gt;.aibr.cz.
+
+Then stop the local LLM to free memory: in ~/local-llm run docker compose stop
+(keep the named volumes so the model is not re-downloaded if we return). Show me
+free -h before and after, and the exact command to bring the local LLM back up
+later.</code></pre>
+    </div>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        Use <code>docker compose stop</code>, <strong>not</strong> <code>down -v</code> -- <code>-v</code>
+        would delete the volumes and you would re-download the model. <code>stop</code> frees the RAM and CPU
+        while keeping everything ready to restart.
+      </p>
+    </div>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        <strong>The lesson.</strong> Nothing about your application code was wrong -- the small model was
+        simply too weak for this box. On a machine with a GPU and more RAM you would pull a much larger model
+        (say a 30B+ instruct model), keep <code>LLM_PROVIDER=local</code>, and the <strong>exact same
+        abstraction layer and feature code</strong> would serve strong, private, no-per-token-cost results.
+        The abstraction layer is what makes "OpenAI today, a serious local model tomorrow" a one-line switch.
+      </p>
+    </div>
+
+    <h2>10) When a local model makes sense</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Reason</th><th>Local model</th><th>Cloud API</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Sensitive data (GDPR, health, internal)</td><td>nothing leaves the server</td><td>data goes to the cloud</td></tr>
+          <tr><td>Cost at high volume</td><td>hardware only</td><td>pay per token</td></tr>
+          <tr><td>Offline / air-gapped</td><td>works without internet</td><td>does not work</td></tr>
+          <tr><td>Complex reasoning, long context</td><td>weaker</td><td>strong</td></tr>
+          <tr><td>Multimodality (images, audio)</td><td>limited</td><td>available</td></tr>
+          <tr><td>Latency for a public chatbot</td><td>slow without a GPU</td><td>fast</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      In practice the useful pattern is <strong>hybrid</strong>: run a small local model for classification,
+      extraction, or reranking, and reach for the cloud for demanding generation -- and your abstraction layer
+      lets you route per feature.
+    </p>
+
+    <h2>11) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>Ollama + Open WebUI ran locally at <code>https://llm.&lt;surname&gt;.aibr.cz</code> with a small GGUF model.</li>
+      <li>Your abstraction layer can switch between OpenAI and the local model via <code>LLM_PROVIDER</code>, with tests green.</li>
+      <li>You compared the local model against the API on a real smart feature and saw the difference.</li>
+      <li>The feature is back on the API, the app works at <code>https://&lt;surname&gt;.aibr.cz</code>, and the local containers are stopped (volumes kept).</li>
+      <li><code>~/CLAUDE.md</code> records the local-LLM stack and how to start/stop it.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        You have seen both ends of the spectrum -- a hosted frontier API and a private local model -- behind
+        one clean interface. In the next seminar you start automating around your app with <strong>n8n</strong>.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

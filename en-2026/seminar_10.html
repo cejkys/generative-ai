@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 10 — MCP servers: giving agents tools, and turning your app into one</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 10</span>
+      <h1 class="unit__title">MCP servers: giving agents tools, and turning your app into one</h1>
+      <p class="unit__lede">
+        Let Claude Code install the MCP servers that fit your project, then build your own MCP server that
+        exposes your app — so any AI agent can operate it as if it knew it from the inside.
+      </p>
+    </header>
+
+    <p>
+      Throughout the course your app has <em>used</em> AI. MCP flips that around. <strong>MCP</strong>
+      (<em>Model Context Protocol</em>) is an open standard from Anthropic that lets AI agents connect to
+      external tools and data through small <strong>servers</strong>. In this seminar you work both sides of
+      that boundary: first you let <strong>Claude Code</strong> decide which existing MCP servers would help you
+      build <em>this</em> project and install them; then you build <strong>your own MCP server</strong> that
+      exposes your app's operations, so any AI agent -- Claude Code, Claude Desktop, Cursor -- can operate your
+      app as if it knew it from the inside.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li>Your app from the earlier seminars, deployed at <code>https://&lt;surname&gt;.aibr.cz</code> with a backend API (<a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a>; RAG from <a href="seminar_9.html" target="_blank" rel="noopener noreferrer">seminar 9</a> is a bonus, not required).</li>
+          <li><strong>Claude Code installed and authenticated</strong> (<a href="seminar_3.html" target="_blank" rel="noopener noreferrer">seminar 3</a>), working in your repository (locally or over Remote-SSH).</li>
+          <li>Your project's <strong><code>CLAUDE.md</code> files</strong> (root, <code>backend/</code>, <code>frontend/</code>) -- they drive step 1.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>A few <strong>third-party MCP servers</strong> chosen <em>for this project</em> and registered in Claude Code, and a clear idea of what each adds and its risk.</li>
+      <li>Your <strong>own MCP server</strong> exposing your app's tools (list / search / create / ...), designed from an analysis of your project and brief.</li>
+      <li>(Optional) That server <strong>deployed at <code>mcp.&lt;surname&gt;.aibr.cz</code></strong> behind Traefik so any agent, anywhere, can use it -- protected by a token.</li>
+      <li>Updated <strong><code>CLAUDE.md</code></strong> files.</li>
+    </ul>
+
+    <h2>1) Quick check</h2>
+    <p>Connect to your repository (locally or on the server over Remote-SSH) and confirm the ground is in place:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s10-check">Copy</button>
+      </div>
+      <pre><code id="s10-check">cd ~/&lt;repo&gt;
+claude --version
+claude mcp list       # MCP servers currently registered (may be empty -- fine)
+docker ps             # traefik + your app running (for the optional deploy step)</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If Claude Code is missing, finish <a href="seminar_3.html" target="_blank" rel="noopener noreferrer">seminar 3</a>.
+        If the app is not deployed, you can still do steps 1 and 2 against the app running in dev; only the
+        optional remote-deploy step needs Traefik.
+      </p>
+    </div>
+
+    <h2>2) What MCP is</h2>
+    <p>
+      <strong>MCP</strong> standardises how an AI app connects to outside tools and data, the way USB
+      standardises plugging in devices. Three roles:
+    </p>
+    <ul>
+      <li><strong>Host</strong> -- the AI app running the model (Claude Code, Claude Desktop, Cursor).</li>
+      <li><strong>Client</strong> -- the connector inside the host, one per server.</li>
+      <li><strong>Server</strong> -- a small program you (or someone else) writes that exposes capabilities.</li>
+    </ul>
+    <p>A server can offer three kinds of primitive:</p>
+    <ul>
+      <li><strong>Tools</strong> -- functions the model can call (<code>search_products</code>, <code>create_order</code>). <em>Model-controlled</em> -- the agent decides when to use them.</li>
+      <li><strong>Resources</strong> -- read-only data the host can load (a file, a record). <em>App-controlled.</em></li>
+      <li><strong>Prompts</strong> -- reusable prompt templates the user can invoke. <em>User-controlled.</em></li>
+    </ul>
+    <p>
+      <strong>Transports:</strong> a <strong>local</strong> server speaks <strong>stdio</strong> (the host
+      launches it as a subprocess); a <strong>remote</strong> server speaks <strong>Streamable HTTP</strong> over
+      the network.
+    </p>
+    <p>Where MCP sits next to the tools you already built:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Approach</th><th>Who triggers it</th><th>When it runs</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Smart feature</strong> (seminar 6)</td><td>your app's own code</td><td>when a user uses that feature</td></tr>
+          <tr><td><strong>n8n workflow</strong> (seminar 8)</td><td>a trigger (cron, webhook, form)</td><td>reactively, by fixed rules</td></tr>
+          <tr><td><strong>MCP server</strong></td><td>an AI agent</td><td>only when the agent decides it needs the tool</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        The key idea: an MCP server does nothing on its own. It hands an agent new abilities, and the
+        <strong>agent</strong> chooses when to use them.
+      </p>
+    </div>
+
+    <h2>3) The two directions</h2>
+    <p>MCP is a two-way street, and this seminar walks both:</p>
+    <ul>
+      <li><strong>Consume</strong> (step 1): add existing MCP servers to Claude Code so it gains abilities while you build -- fetching live docs, querying a database, browsing, checking an issue tracker.</li>
+      <li><strong>Produce</strong> (step 2): expose <em>your</em> app as an MCP server, so any agent can operate it. This is the real power -- your project's functions and data become tools an agent anywhere can call.</li>
+    </ul>
+
+    <h2>4) Step 1 -- let Claude Code choose the MCP servers that fit this project</h2>
+    <p>
+      Instead of picking servers blindly, have Claude Code read your <code>CLAUDE.md</code> files -- which
+      already describe your stack, database, deployment, and how you work -- and recommend the servers that
+      genuinely help <em>this</em> project, then install and explain them.
+    </p>
+    <p>First, the commands Claude Code uses to manage MCP servers (so you can follow along or redo by hand):</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s10-mcp-cli">Copy</button>
+      </div>
+      <pre><code id="s10-mcp-cli">claude mcp list                                    # what's registered
+claude mcp add &lt;name&gt; -- &lt;command&gt; [args...]       # a local (stdio) server
+claude mcp add --transport http &lt;name&gt; &lt;url&gt;       # a remote HTTP server
+claude mcp get &lt;name&gt;                              # details of one server
+claude mcp remove &lt;name&gt;                           # remove one</code></pre>
+    </div>
+    <p>
+      Servers are registered at a <strong>scope</strong>: <code>--scope local</code> (just you, this project --
+      the default), <code>--scope project</code> (written to a checked-in <code>.mcp.json</code>, shared with
+      teammates), or <code>--scope user</code> (all your projects). Inside a Claude Code session, the
+      <code>/mcp</code> command lists connected servers, shows their tools, and lets you authenticate remote
+      ones.
+    </p>
+    <p>Now the prompt. In Claude Code, in your repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s10-step1-prompt">Copy</button>
+      </div>
+      <pre><code id="s10-step1-prompt">Read my CLAUDE.md, backend/CLAUDE.md, and frontend/CLAUDE.md to understand this
+project -- its stack, database, deployment, and how I work. Then recommend the
+MCP servers that would genuinely help ME BUILD AND OPERATE THIS SPECIFIC project
+in Claude Code. Do not suggest generic popular servers that do not fit.
+
+For each candidate, BEFORE installing anything, tell me:
+- What it is, and which concrete task in THIS project it speeds up.
+- What data and permissions it gets, and the risk: does it see my code? my DB?
+  call the network? need an API key or browser OAuth?
+- Whether it runs locally (stdio, no account) or needs a remote service / key.
+
+Prefer servers that install cleanly with no paid key and no OAuth. Then, for the
+ones I approve, register them in Claude Code at the right scope (project-scoped
+.mcp.json only if it is safe to share; otherwise local) with `claude mcp add`,
+and verify each connects. Do NOT add anything needing a secret without asking me
+first and reading the secret from my .env -- never hardcode it.
+
+Finally, summarise what you installed, what each one now lets you do that you
+could not before, and how to remove any of them.</code></pre>
+    </div>
+    <p>
+      When it finishes, run <code>/mcp</code> to see the connected servers and their tools. Then actually use
+      one -- ask Claude Code to do a task that needs a new server -- and watch it call the tool.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Third-party MCP servers are a supply chain.</strong> A server is like an npm package with a
+        network connection and access to what you send it: it can read your data and run code. Before adding one
+        you did not write, open its source, check the publisher and download count, and prefer well-known
+        servers. Registries have already seen malicious-package campaigns (typosquatting, key exfiltration).
+        Claude Code asks you to <strong>trust</strong> a project's <code>.mcp.json</code> the first time -- do
+        not rubber-stamp it. Start with read-only, keyless servers.
+      </p>
+    </div>
+
+    <h2>5) Step 2 -- design your app's MCP server first</h2>
+    <p>
+      Now the real thing: an MCP server that exposes <em>your</em> app, so any agent can operate it. What should
+      it expose? Your <code>project-brief.md</code> may hint (it included an MCP verdict and feature ideas back
+      in <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">seminar 2</a>), but let the agent
+      analyse the <em>actual</em> project -- the backend endpoints and the data model -- and propose a tool set.
+      <strong>Design before code.</strong>
+    </p>
+    <p>In Claude Code, in your repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s10-step2-prompt">Copy</button>
+      </div>
+      <pre><code id="s10-step2-prompt">I want to expose THIS app as an MCP server so any AI agent (Claude Code, Claude
+Desktop, Cursor, ...) can operate it through tools. Before writing any code,
+analyse the project and propose the design.
+
+1. Read project-brief.md, the backend API (routes / controllers), and the data
+   model. List the operations this app actually supports.
+2. Propose a set of MCP TOOLS that let an agent do the useful things a user can
+   do. For each: a name, its input parameters, what it returns, and the backend
+   endpoint (or query) it maps to. Separate READ tools (list / search / get) from
+   WRITE tools (create / update / delete) and mark the write ones clearly.
+3. Flag which tools are safe to expose freely and which are risky (destructive,
+   costly, privacy-sensitive) and should require confirmation or be left out of
+   the first version.
+4. Say whether any read-only data is better exposed as an MCP RESOURCE than a
+   tool.
+5. Recommend how the server reaches the app: call the existing backend HTTP API
+   with a service token (preferred -- decoupled) vs. talk to the database
+   directly.
+
+Give me the plan as a short table I can edit. Do NOT write code yet.</code></pre>
+    </div>
+    <p>
+      Skim the plan. Cut anything too powerful for a first version -- keep it <strong>read-heavy plus one or two
+      safe writes</strong>. This table is the source of truth for the build.
+    </p>
+
+    <h2>6) Implement and register your MCP server</h2>
+    <p>With the plan agreed, build it. In the same Claude Code session:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s10-build-prompt">Copy</button>
+      </div>
+      <pre><code id="s10-build-prompt">Implement the MCP server we designed, in a new mcp/ directory in this repo.
+
+- Use the official MCP SDK for my stack (TypeScript @modelcontextprotocol/sdk, or
+  the official Python SDK). Check current docs (modelcontextprotocol.io) for the
+  API and the exact package name; they change.
+- Implement the approved tools. Each tool calls the app's existing backend API
+  over HTTP using a service token read from the env (MCP_API_TOKEN and
+  APP_BASE_URL in .env / .env.example) -- never hardcode secrets, and do not
+  bypass the API to touch the DB unless we agreed to.
+- Validate inputs, handle errors, and return clear messages. For any WRITE tool,
+  require an explicit confirmation argument (e.g. confirm=true) so an agent cannot
+  fire it by accident.
+- Use stdio transport for now (local). Add a README listing every tool.
+- Register it in Claude Code for this project (claude mcp add ... --scope local,
+  pointing at the built server) and verify it connects (/mcp shows the tools).
+- Add tests where they make sense. Follow CLAUDE.md. Update backend/CLAUDE.md and
+  the root CLAUDE.md with the MCP server. Then commit and push.</code></pre>
+    </div>
+    <p>
+      Now test it as a user of your own tools. In Claude Code, <code>/mcp</code> should list your server. Ask the
+      agent something that needs a tool -- <em>"list the 5 most recent items in my app"</em> -- and watch it call
+      your tool and answer from <strong>real app data</strong>. That is your app being operated by an agent from
+      the outside.
+    </p>
+
+    <h2>7) Deploy it for any agent (optional, recommended)</h2>
+    <p>
+      So far the server runs locally over stdio -- perfect for Claude Code on your machine. To let
+      <strong>any</strong> agent anywhere use it (Claude Desktop, Cursor, a teammate, another of your own
+      machines), expose it over the network as a <strong>Streamable HTTP</strong> MCP server behind the Traefik
+      you already run, protected by a token.
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s10-deploy-prompt">Copy</button>
+      </div>
+      <pre><code id="s10-deploy-prompt">Deploy my MCP server as a remote Streamable HTTP MCP server so agents on other
+machines can use it, behind the existing Traefik.
+
+- Add it to docker-compose.yml as a service, joined to the Traefik network and
+  routed over HTTPS at mcp.&lt;surname&gt;.aibr.cz (the same Let's Encrypt resolver the
+  app uses -- find it from ~/CLAUDE.md, do not guess).
+- Switch the server to the Streamable HTTP transport per current MCP docs.
+- Require a bearer token on every request (MCP_SERVER_TOKEN in .env, never
+  committed); reject requests without it.
+- Rebuild and bring it up. Then verify: register it in Claude Code with
+  `claude mcp add --transport http myapp https://mcp.&lt;surname&gt;.aibr.cz/mcp
+  --header "Authorization: Bearer &lt;token&gt;"`, run /mcp, and call one tool
+  end-to-end against the live app. Update the "Deployed applications" section of
+  ~/CLAUDE.md.</code></pre>
+    </div>
+    <p>
+      Now any MCP-capable client can add <code>https://mcp.&lt;surname&gt;.aibr.cz</code> with your token and
+      operate your app.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        Exposing <strong>write</strong> tools over the public network is powerful and dangerous. Keep the token
+        secret, start with read-only tools on the public endpoint, and require confirmation for every write.
+      </p>
+    </div>
+
+    <h2>8) Security and good practices</h2>
+    <ul>
+      <li><strong>Least privilege.</strong> Expose the smallest useful tool set. Every extra tool is attack surface and adds confusion for the agent.</li>
+      <li><strong>Read before write.</strong> Ship read tools first. Add create / update / delete only when you trust the flow, and gate each behind an explicit <code>confirm</code> argument.</li>
+      <li><strong>Auth on remote servers.</strong> A network MCP server with write tools and no auth is a remote control for your app. A bearer token is the minimum; never commit it.</li>
+      <li><strong>Prompt injection.</strong> An agent calling your tools may be acting on untrusted text (a web page, an email, a document). Treat every tool input as possibly adversarial: validate and scope it, and never let a read tool's output auto-trigger a destructive write.</li>
+      <li><strong>Third-party servers = supply chain.</strong> Review the source, prefer known publishers, watch for typosquatting.</li>
+      <li><strong>Confirm destructive or costly actions.</strong> Deletes, mass updates, anything that spends money -- require human confirmation, consistent with the course's "ask before a destructive operation" rule.</li>
+      <li><strong>Keys out of Git.</strong> Every token lives in <code>.env</code> (never in the repo or a screenshot).</li>
+    </ul>
+
+    <h2>9) Checkpoint</h2>
+    <p>You are done when:</p>
+    <ul>
+      <li>You had Claude Code assess and install the MCP servers that fit <em>this</em> project, and you can explain what each adds and its risk.</li>
+      <li><code>/mcp</code> shows the servers connected in your project, and you used at least one.</li>
+      <li>You designed your app's MCP tool set from an analysis of the brief + backend, separating read from write.</li>
+      <li>Your own MCP server is implemented in <code>mcp/</code>, registered in Claude Code, and you watched an agent operate your app through it.</li>
+      <li>(Optional) The server is deployed at <code>mcp.&lt;surname&gt;.aibr.cz</code> behind Traefik with a bearer token, usable by any agent.</li>
+      <li>Secrets live in <code>.env</code> (never committed), write tools require confirmation, and the <code>CLAUDE.md</code> files are updated.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        You have now seen AI from both sides of the tool boundary -- your app <em>consuming</em> an agent's
+        tools, and your app <em>becoming</em> a tool that any agent can consume.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

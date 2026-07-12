@@ -1,0 +1,72 @@
+🤖 FAQ: Pravidla a bezpečnost pro využívání umělé inteligence (AI) ve firmě
+Tento dokument slouží jako průvodce pro bezpečné a legální využívání nástrojů generativní umělé inteligence (např. ChatGPT, Microsoft Copilot, Claude, Gemini) v naší společnosti.
+1. Jaký je rozdíl mezi bezplatnými (osobními) a placenými (firemními) AI nástroji?
+Rozdíl je propastný, zejména v oblasti právních záruk a nakládání s daty:
+Bezplatné a spotřebitelské verze (např. ChatGPT Free, Gemini, Claude v základu): Jsou založeny na modelu „opt-out“. To znamená, že data, která do nich vložíte (vaše prompty, nahrané soubory), jsou ve výchozím nastavení využívána k trénování a vylepšování budoucích modelů poskytovatele
+. U těchto verzí nemáte žádné smluvní záruky ohledně bezpečnosti
+.
+Firemní a placené verze (např. Microsoft 365 Copilot, ChatGPT Enterprise, placená API): Fungují na modelu „opt-in“ nebo mají trénování zcela zakázáno. Data jsou chráněna smlouvou a nejsou využívána k trénování veřejných modelů
+.
+Pravidlo: K pracovním účelům a pro zpracování jakýchkoliv firemních dat je zakázáno využívat bezplatné osobní účty. Je nutné využívat výhradně schválené firemní nástroje
+.
+2. Mohu do AI nástrojů vkládat osobní údaje (klientů, kolegů) nebo citlivé firemní informace?
+Do neschválených (bezplatných) nástrojů NIKDY. Pokud vložíte smlouvu s osobními údaji nebo firemní kód do bezplatného AI nástroje, dochází k nekontrolovanému úniku dat
+. Jakmile se data stanou součástí trénovací sady modelu, nelze je prakticky smazat, čímž porušujeme právo na výmaz ("právo být zapomenut") podle GDPR
+. Do schválených firemních nástrojů (např. Copilot pro Microsoft 365) lze data vkládat, protože systém respektuje naše vnitřní oprávnění a data neopouštějí náš bezpečný cloudový prostor
+. Přesto vždy dodržujte princip minimalizace dat – nevkládejte data, která pro daný úkol nejsou nezbytně nutná
+.
+3. Co znamenají pojmy DPA, DPF a Data Retention a proč by měly zajímat naši firmu?
+Při využívání AI nástrojů třetích stran musíme řešit tři klíčové pojmy:
+DPA (Data Processing Addendum / Smlouva o zpracování osobních údajů): Právně závazný dodatek, který z poskytovatele AI činí "zpracovatele" dat, který jedná výhradně podle našich pokynů (jako "správce")
+. Bez DPA je nahrání osobních údajů do cloudu porušením GDPR
+.
+DPF (Data Privacy Framework): Dohoda umožňující legální přenos osobních údajů mezi EU a USA
+. Zatímco Microsoft a Google jsou certifikováni v rámci DPF, společnosti jako OpenAI nebo xAI aktuálně certifikovány nejsou, což ztěžuje legální přesun dat do USA bez dodatečných opatření (např. evropské rezidence dat)
+.
+Data Retention (Uchovávání dat): I když firemní nástroje netrénují na našich datech, obvykle si uchovávají logy komunikace po dobu 30 až 55 dnů pro účely monitorování zneužití (abuse monitoring)
+. Zlatým standardem je tzv. Zero Data Retention (ZDR), kdy se data neukládají vůbec, avšak to vyžaduje speciální nastavení nebo využití evropských serverů
+.
+4. Jak souvisí využívání AI se směrnicí NIS2 a novým kybernetickým zákonem?
+Od 1. listopadu 2025 je v ČR účinný nový zákon č. 264/2025 Sb., o kybernetické bezpečnosti (transpozice evropské směrnice NIS2)
+. Poskytovatelé AI a cloudu jsou nyní součástí našeho dodavatelského řetězce
+. Pokud zaměstnanci využívají neschválené ("Shadow IT") AI nástroje, ztrácíme nad daty kontrolu, nemůžeme monitorovat bezpečnostní incidenty a porušujeme povinnosti řízení rizik dle zákona
+. V případě úniku dat musíme incidenty hlásit NÚKIBu do 24 hodin
+. Schválené enterprise nástroje nám poskytují potřebné logy a bezpečnostní standardy pro splnění těchto povinností
+.
+5. Co přináší Akt o umělé inteligenci (AI Act) do naší každodenní práce?
+Evropský AI Akt platí od 1. srpna 2024 a zavádí několik povinností, které musíme jako firma (zavádějící subjekt) dodržovat
+:
+AI Gramotnost: Všichni zaměstnanci, kteří používají AI, musí mít odpovídající školení a "AI gramotnost" úměrnou své pozici (čl. 4)
+.
+Zakázané praktiky: Je striktně zakázáno využívat AI k rozpoznávání emocí na pracovišti (např. při analýze videohovorů uchazečů o práci nebo hodnocení zaměstnanců)
+.
+Transparentnost: Pokud AI generuje texty určené veřejnosti, fotorealistické obrázky (deepfakes) nebo pokud spouštíme chatbota pro zákazníky, musí být zřetelně označeno, že obsah vytvořila umělá inteligence
+.
+6. Komu patří autorská práva na texty, obrázky nebo kód, které vygeneruje AI?
+V České republice nemůže být umělá inteligence autorem. Podle českého autorského zákona (č. 121/2000 Sb.) může být autorem pouze fyzická osoba (člověk)
+. Zadání příkazu (tzv. "prompt") je soudy považováno pouze za "námět" či "myšlenku", která autorským právem chráněna není
+. To znamená, že:
+Výstupy z AI generátorů nejsou chráněny autorským právem a de facto spadají do veřejné domény (kdokoli je může zkopírovat)
+.
+Některé firemní AI nástroje (např. od Microsoftu či Anthropicu) však nabízejí ve smlouvě ochranu proti nárokům třetích stran (IP indemnification), pokud by AI omylem vygenerovala obsah, který porušuje cizí práva. Bezplatné nástroje tuto ochranu neposkytují
+.
+7. Jaká jsou rizika při používání AI pro programování (např. GitHub Copilot, Claude Code)?
+Při využívání tzv. "AI agentů" pro generování kódu je potřeba zvýšené opatrnosti
+:
+Únik tajemství (Secrets Leakage): Pokud máte v editoru otevřené soubory obsahující API klíče nebo hesla, může je AI asistent odeslat v rámci "kontextu" na servery poskytovatele
+.
+Zranitelný kód: LLM modely se učily na veřejném kódu, který často obsahuje chyby. Každý AI vygenerovaný kód musí být považován za nedůvěryhodný a musí projít standardním bezpečnostním testováním a code review
+.
+Kontaminace licencí: AI může vygenerovat přesné úryvky cizího open-source kódu pod striktní licencí (např. GPL). Integrace do našeho komerčního softwaru by nás mohla nutit uvolnit náš vlastní zdrojový kód
+.
+8. Shrnutí: 5 zlatých pravidel pro využívání AI ve firmě
+Používejte pouze schválené nástroje: Zcela se vyhněte osobním bezplatným účtům (např. free ChatGPT) pro jakoukoli pracovní činnost
+.
+Chraňte data: Nevkládejte osobní údaje klientů a citlivá firemní data (obchodní tajemství, nepublikované finanční výsledky) do veřejných AI modelů
+.
+Ověřujte informace: AI může tzv. "halucinovat" (vymýšlet si neexistující fakta, zákony nebo události)
+. Nespoléhejte na výstupy bez kritického lidského zhodnocení
+.
+Buďte transparentní: Pokud výstup pro klienta vytvořila AI, přiznejte to
+.
+Dávejte pozor na předsudky: AI modely mohou nést skryté zaujatosti (bias) z dat, na kterých byly trénovány. Nepoužívejte je k plně automatizovanému rozhodování o lidech (např. nábor, hodnocení zaměstnanců) bez lidského dohledu

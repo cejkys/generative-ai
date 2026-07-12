@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 4 — Building the app: frontend first, then chunk by chunk</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 4</span>
+      <h1 class="unit__title">Building the app: frontend first, then chunk by chunk</h1>
+      <p class="unit__lede">
+        Turn your brief into a working application, built entirely by Claude Code: design and implement
+        the frontend on mock data, then break the rest into small chunks and push one after another.
+      </p>
+    </header>
+
+    <p>
+      In this seminar you turn <code>project-brief.md</code> into a working application, built entirely by
+      <strong>Claude Code</strong> on your server. First you have the agent act as a <strong>UI/UX
+      designer</strong> and write a frontend assignment, then implement that frontend on mock data. Then you
+      have it break the rest of the app into small <strong>implementation chunks</strong> and work through
+      them one at a time, pushing to GitHub after every step.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_3.html" target="_blank" rel="noopener noreferrer">Seminar 3</a> finished: VS Code connected to your server over Remote-SSH, <strong>Claude Code installed and authenticated</strong>, and your repository cloned into your home directory with <code>project-brief.md</code> and a development <code>CLAUDE.md</code> committed and pushed.</li>
+          <li><code>git</code>, <code>node</code>/<code>npm</code>, <code>python3</code>, and <code>docker</code> all working on the server (installed in seminar 3).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>An <strong><code>assignment/</code> folder</strong> holding your frontend brief and the implementation chunks.</li>
+      <li>A <strong><code>frontend/</code></strong> app implemented from a UI/UX design assignment, running on mock data, with its own nested <strong><code>frontend/CLAUDE.md</code></strong>.</li>
+      <li>A set of <strong><code>assignment/chunk_1.md</code> … <code>chunk_x.md</code></strong> prompts that describe the rest of the build.</li>
+      <li>The <strong>full app implemented iteratively</strong>, with a commit pushed to GitHub after each chunk.</li>
+    </ul>
+
+    <h2>1) Quick check from seminar 3</h2>
+    <p>
+      Connect to your server in VS Code (Remote-SSH), open a terminal in your repository, and confirm the
+      ground from seminar 3 is in place:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s4-check">Copy</button>
+      </div>
+      <pre><code id="s4-check">cd ~/&lt;repo&gt;
+claude --version                       # Claude Code installed
+git --version &amp;&amp; node -v &amp;&amp; npm -v     # toolchain from seminar 3
+python3 --version &amp;&amp; docker --version
+ls project-brief.md CLAUDE.md          # brief + development guidelines present
+git log --oneline -1                   # your first commit</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If anything is missing, go back to <a href="seminar_3.html" target="_blank" rel="noopener noreferrer">seminar 3</a>
+        and complete it. In particular, the repository <code>CLAUDE.md</code> (engineering best practices,
+        distilled from your brief) is what steers every step below.
+      </p>
+    </div>
+
+    <h2>2) How we build</h2>
+    <p>We build the whole app with <strong>Claude Code</strong>, in two phases:</p>
+    <ol>
+      <li><strong>Frontend first.</strong> The agent writes a designer-grade frontend assignment from your brief, then implements it on <strong>mock data</strong> -- no backend yet. This gives you a clickable UI early.</li>
+      <li><strong>Then the rest, in chunks.</strong> The agent splits the remaining work (backend, features, wiring the frontend to real APIs) into small, independent <strong>chunk</strong> files. You implement them one at a time, testing and pushing after each.</li>
+    </ol>
+    <p>
+      Everything the agent designs is written to files in an <strong><code>assignment/</code></strong>
+      folder, so each step has a clear, reviewable brief you can edit before building. Claude Code
+      automatically loads the <code>CLAUDE.md</code> files it finds (repository root now; <code>frontend/</code>
+      and <code>backend/</code> as you add them), so it always has the right context for the folder it is
+      working in.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Why files, not one long prompt? A written assignment you can read and correct beats a giant prompt
+        you cannot. It also becomes documentation, and lets the agent re-read exactly what it agreed to build.
+      </p>
+    </div>
+
+    <h2>3) Write the frontend design assignment</h2>
+    <p>
+      Start Claude Code in your repository and have it act as a <strong>professional UI/UX designer</strong>,
+      turning your brief into a concrete frontend assignment saved to <code>assignment/frontend.md</code>.
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s4-claude-start">Copy</button>
+      </div>
+      <pre><code id="s4-claude-start">cd ~/&lt;repo&gt;
+claude</code></pre>
+    </div>
+    <p>Paste this prompt:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s4-frontend-assign">Copy</button>
+      </div>
+      <pre><code id="s4-frontend-assign">You are a professional UI/UX designer. Read @project-brief.md -- it defines this
+application: its purpose, users, features, and intended solution.
+
+Produce a semi-technical FRONTEND ASSIGNMENT and save it as
+assignment/frontend.md (create the assignment/ folder if needed). It is the brief
+a frontend engineer will build from, so it must be concrete and complete, yet
+say nothing about backend internals. Include:
+
+## Overview
+One paragraph: what the UI is for and who uses it, distilled from the brief.
+
+## Screens and pages
+Every screen the MVP needs. For each: its purpose, the layout of elements
+(header, navigation, forms, lists, cards, modals), and the primary actions.
+
+## Navigation and user flows
+How the user moves between screens, plus 2-4 step-by-step flows for the main
+tasks.
+
+## Visual design
+A concrete design language: colour palette (with hex values), typography scale,
+spacing, corner radius, elevation, and light/dark handling. Base it on any brand
+or colours in the brief; where the brief is silent, propose a modern, clean,
+accessible system and say that you did.
+
+## Components
+An inventory of reusable components (buttons, inputs, cards, nav bar, empty
+state, toast, ...) with their variants and states (default, hover, focus,
+disabled, loading).
+
+## States
+Empty, loading (skeletons), and error states for each data-driven screen.
+
+## Responsiveness
+Mobile-first behaviour and how each screen reflows on larger screens.
+
+## Accessibility
+Concrete targets: WCAG AA contrast, visible focus, keyboard operability, labels
+and alt text.
+
+## Backend touchpoints
+Everywhere the UI would call the backend, mark it "TODO: connect to API" and
+specify the shape of the mock data to use meanwhile. In this phase the frontend
+runs on mock data only.
+
+Keep it practical and skimmable. After writing the file, summarise it so I can
+adjust before we build.</code></pre>
+    </div>
+    <p>
+      Read <code>assignment/frontend.md</code> in VS Code and correct anything -- screens, colours, flows.
+      This file is the source of truth for the next step, so it is worth a few minutes.
+    </p>
+
+    <h2>4) Implement the frontend and its <code>CLAUDE.md</code></h2>
+    <p>
+      Now have the agent build the frontend from that assignment into <code>frontend/</code>, and nest a
+      <code>frontend/CLAUDE.md</code> that carries frontend-specific context and best practices. In the same
+      Claude Code session, paste:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s4-frontend-impl">Copy</button>
+      </div>
+      <pre><code id="s4-frontend-impl">Implement the frontend described in @assignment/frontend.md into the frontend/
+directory. Follow the engineering rules in CLAUDE.md (test-driven where it makes
+sense, linter and formatter clean, small commits).
+
+Requirements:
+- Use the frontend stack named in @project-brief.md / CLAUDE.md (typically React
+  + Vite + Tailwind). If none is fixed, choose a modern, widely-used stack and
+  note the choice.
+- Build every screen, the navigation, and the components from the assignment,
+  running entirely on mock data. At each backend touchpoint leave a clear
+  "TODO: connect to API" and put the mock in one place so it is easy to swap
+  later.
+- Implement the visual design (palette, typography, spacing, light/dark) as a
+  small, reusable design-system layer -- not ad-hoc styles scattered per
+  component.
+- Set up linting, formatting, and a test runner; add a few component tests for
+  the core UI.
+
+Then create frontend/CLAUDE.md as the standing context for frontend work here:
+
+## Frontend
+What it is and where it fits.
+## Tech stack
+Exact framework, language, styling, test runner, linter/formatter.
+## Commands
+The exact commands to install, run the dev server, test, lint, and build.
+## Structure
+Where pages, components, the design system, and mock data live.
+## Conventions
+Component naming, file layout, styling approach, accessibility expectations, and
+the rule: when you add a screen or component or change the structure, update this
+file.
+
+Finally, start the dev server and confirm the app runs on mock data with no
+errors. Then commit and push.</code></pre>
+    </div>
+    <p>
+      Approve the steps as it works. When it starts the dev server, open the forwarded URL (VS Code offers
+      to open it, or check the <strong>Ports</strong> panel) and click through your screens. It should look
+      like the assignment and run on mock data.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        The frontend now has two layers of context: the repository <code>CLAUDE.md</code> (how we work) and
+        <code>frontend/CLAUDE.md</code> (this app's stack and conventions). Claude Code loads both
+        automatically when it works inside <code>frontend/</code>.
+      </p>
+    </div>
+
+    <h2>5) Break the rest of the app into chunks</h2>
+    <p>
+      With the frontend in place, have the agent split the remaining work into small, independent
+      <strong>chunk</strong> files -- the same idea as the classic "chunk extraction", but written to
+      <code>assignment/</code> and built around <code>CLAUDE.md</code> instead of <code>AGENTS.md</code>. In
+      Claude Code, paste:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s4-chunk-gen">Copy</button>
+      </div>
+      <pre><code id="s4-chunk-gen">Read @project-brief.md and the current repository. The frontend/ app already
+exists (built from @assignment/frontend.md, running on mock data). Split the
+REMAINING work to build the full app into independent implementation chunks, and
+save each as assignment/chunk_1.md, assignment/chunk_2.md, ... Each file is a
+self-contained prompt I will hand back to you, one at a time.
+
+Chunk plan:
+1. chunk_1 = backend initialisation: project structure, dependency manifest, a
+   runnable base server, .env.example plus .env in .gitignore.
+2. chunk_2 = project context files. The root CLAUDE.md and frontend/CLAUDE.md
+   already exist -- update the root one to describe both apps, and create
+   backend/CLAUDE.md (backend tech stack, how to run and test, API structure,
+   database schema, how to add an endpoint). Include the rule: when you add a
+   feature or endpoint or change structure, update the relevant CLAUDE.md.
+3. Following chunks = one feature or API endpoint each, small enough to implement
+   and test on its own.
+4. One chunk = connect the frontend to the backend: replace the frontend mock
+   data with real API calls at the "TODO: connect to API" markers.
+5. Final chunk = end-to-end testing and polish.
+
+EXCLUDE these -- each gets its own dedicated seminar later, so building them now
+just means redoing them properly:
+
+- AI / LLM smart features -- any feature that calls an LLM or AI API (OpenAI and
+  similar): text generation, summarisation, extraction, classification, image or
+  audio processing, a chatbot. Built in seminar 6. Always deferred, even if the
+  whole app is an "AI app" -- seminar 6 is where the LLM abstraction layer and
+  every smart feature get built.
+- Advanced building blocks -- a RAG system (search / answers over your own
+  documents), an MCP server, an n8n workflow, an autonomous agent, or a local
+  LLM on the server. Each has its own later seminar.
+
+For the advanced building blocks there is one rule: DEFER them when they are one
+part of a larger app, but BUILD them here when the whole project IS that thing.
+Example: a notes app that also happens to answer questions over your documents --
+the RAG part waits for its seminar. But if your entire MVP is a RAG assistant (or
+an MCP server, an n8n automation, an agent), that is the core of the app and you
+build it here in chunks like any other feature. The test: "if I remove this, is
+there still an app?" If yes, defer it; if no, build it.
+
+Ordinary third-party integrations (maps, weather, payments, email, calendars,
+...) ARE in scope -- build them here.
+
+Where an excluded feature appears in the UI, keep its placeholder/mock and leave
+a "TODO: &lt;topic&gt; (its seminar)" note -- e.g. "TODO: LLM API (seminar 6)", "TODO:
+RAG (later seminar)". Do not create a chunk for it.
+
+For every chunk file include:
+- Title and a short description.
+- Exactly what to do (concrete steps).
+- Which files it creates or changes.
+- How to verify it is done (tests / commands / what to observe).
+- Dependencies on earlier chunks.
+- A reminder to follow the repo CLAUDE.md rules: test-driven, keep
+  lint/format/type-check clean, Conventional Commits.
+- End every chunk with the line: "Commit and push."
+
+When done, list the chunk files you created with a one-line summary of each.</code></pre>
+    </div>
+    <p>
+      Skim the generated <code>assignment/chunk_*.md</code> files. Reorder, merge, or split them if the plan
+      does not match how you want to build. A good chunk is one you can implement and verify in a single
+      sitting.
+    </p>
+
+    <h2>6) Implement chunk by chunk, pushing each time</h2>
+    <p>Now work through the chunks in order. For each one, in Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s4-chunk-impl">Copy</button>
+      </div>
+      <pre><code id="s4-chunk-impl">Implement @assignment/chunk_1.md. Follow it exactly, and follow CLAUDE.md. When
+done, run the verification the chunk lists, then commit and push.</code></pre>
+    </div>
+    <p>
+      Then repeat with <code>@assignment/chunk_2.md</code>, <code>@assignment/chunk_3.md</code>, and so on.
+      The loop for every chunk:
+    </p>
+    <ol>
+      <li><strong>Point the agent at the chunk file</strong> (as above). For a large or risky chunk, press <code>Shift+Tab</code> into <strong>Plan</strong> mode first and review the plan before letting it edit.</li>
+      <li><strong>Let it implement</strong>, approving actions. It writes tests, then code, keeping the linter clean -- per your <code>CLAUDE.md</code>.</li>
+      <li><strong>Verify</strong> using the chunk's own criteria: run the tests, hit the endpoint, click the screen. Do not take "done" on trust.</li>
+      <li><strong>If something is wrong</strong>, describe the failure precisely (error message, what you expected) and let it fix, then re-verify.</li>
+      <li><strong>Commit and push</strong> -- each chunk ends with a push, so GitHub always has a working checkpoint. You can let the agent do it or run it yourself:</li>
+    </ol>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s4-commit">Copy</button>
+      </div>
+      <pre><code id="s4-commit">git add -A
+git commit -m "feat: &lt;what this chunk added&gt;"
+git push</code></pre>
+    </div>
+
+    <div class="callout callout--danger">
+      <span class="callout__icon">&#10007;</span>
+      <p>
+        <strong>Never commit secrets.</strong> Before the first push that touches the backend, confirm
+        <code>.env</code> is in <code>.gitignore</code> and only <code>.env.example</code> (empty values) is
+        tracked. Fill real values into <code>.env</code> by hand on the server -- do not paste them into
+        prompts.
+      </p>
+    </div>
+
+    <p>
+      Keep going until the last chunk (end-to-end testing) is done and pushed. After the frontend↔backend
+      chunk, your screens run on real data instead of mocks.
+    </p>
+
+    <h2>7) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li><code>assignment/frontend.md</code> exists and the <code>frontend/</code> app runs on mock data.</li>
+      <li><code>frontend/CLAUDE.md</code> documents the frontend stack, commands, and conventions.</li>
+      <li><code>assignment/chunk_1.md … chunk_x.md</code> describe the rest of the build.</li>
+      <li>The backend is initialised and <code>backend/CLAUDE.md</code> exists.</li>
+      <li>The frontend is wired to the backend (mock data replaced by real API calls).</li>
+      <li>Every chunk was implemented, verified, committed, and <strong>pushed</strong> -- GitHub reflects the current app.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you deploy this working app live on your subdomain; the one after gives it its
+        LLM-powered smart features. Any advanced building blocks you deferred here -- RAG, an MCP server, an n8n
+        workflow, an autonomous agent, or a local LLM -- each get their own later seminar.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

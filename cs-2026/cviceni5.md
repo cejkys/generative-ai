@@ -56,7 +56,7 @@ Kromě generování textu nabízí OpenAI API endpointy pro práci s dalšími m
 
 ## Praktická část -- OpenAI API pískoviště
 
-Pro praktické zkoušení API endpointů použijeme interaktivní Swagger UI rozhraní: [openai-api-swagger.html](data/openai-api-swagger.html).
+Pro praktické zkoušení API endpointů použijeme interaktivní Swagger UI rozhraní: [openai-api-swagger.html](../data/openai-api-swagger.html).
 
 Soubor si stáhněte a otevřete v prohlížeči. Obsahuje předpřipravené příklady pro všechny klíčové endpointy OpenAI API.
 

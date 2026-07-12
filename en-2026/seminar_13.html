@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 13 — Digital law for your app: GDPR, the AI Act, NIS2, and Czech rules</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Jump navigation (anchor chips) — same tokens as the rest
+     ============================================================ */
+  .jumpnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .jumpnav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .jumpnav a:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+    scroll-margin-top: 1rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 13</span>
+      <h1 class="unit__title">Digital law for your app: GDPR, the AI Act, NIS2, and Czech rules</h1>
+      <p class="unit__lede">
+        A practical map of the four legal regimes that touch a small AI web app in the EU and Czechia — mostly
+        background to recognise what applies, plus the action plans (several ready-made Claude Code prompts) that
+        matter most.
+      </p>
+    </header>
+
+    <p>
+      You built an app, gave it AI features, deployed it, and hardened it. Now the part every real product needs
+      and most student projects skip: <strong>the law</strong>. This seminar maps the four legal regimes that
+      touch a small AI-powered web app in the EU and the Czech Republic -- <strong>GDPR</strong> (personal data),
+      the <strong>AI Act</strong> (artificial intelligence), <strong>NIS2</strong> (cybersecurity), and the
+      <strong>Czech national rules</strong> (copyright, liability, consumer, labour). Most of it is background you
+      need to <em>recognise</em> when a rule applies; the parts that matter most are the <strong>action
+      plans</strong> -- concrete compliance steps, several of them ready-made prompts for Claude Code.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>This is not legal advice.</strong> It is an educational overview for developers, current as of
+        mid-2026; laws and deadlines change, and real decisions (a product launch, a public tender, a security
+        incident, cross-border data transfers, deploying high-risk AI) need a lawyer looking at your actual
+        situation.
+      </p>
+    </div>
+
+    <nav class="jumpnav" aria-label="Jump to section">
+      <a href="#gdpr">GDPR</a>
+      <a href="#ai-act">AI Act</a>
+      <a href="#nis2">NIS2</a>
+      <a href="#czech-law">Czech law</a>
+      <a href="#ai-at-work">AI at work</a>
+      <a href="#action-plan">Action plan</a>
+    </nav>
+
+    <h2>1) How to use this -- the decision map</h2>
+    <p>Four quick questions tell you which regime you are in. Usually you are in <strong>several at once</strong> -- they layer, they do not replace each other.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>If your app...</th><th>...then start with</th><th>Because</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>processes <strong>personal data</strong> (accounts, emails, analytics, uploads)</td><td><strong>GDPR</strong> + Czech Act 110/2019</td><td>legal basis, transparency, data-subject rights, breach reporting</td></tr>
+          <tr><td><strong>uses or builds AI</strong> (a chatbot, generation, scoring)</td><td>the <strong>AI Act</strong></td><td>your role (provider/deployer), risk tier, transparency, AI literacy</td></tr>
+          <tr><td>runs a <strong>digital service</strong> at some scale (SaaS, cloud, hosting)</td><td><strong>NIS2</strong> / the Czech Cybersecurity Act</td><td>risk management, supply chain, 24h incident reporting, management liability</td></tr>
+          <tr><td><strong>sells or publishes online</strong> to people in CZ/EU</td><td><strong>Czech national law</strong></td><td>e-commerce disclosures, consumer rights, cookies, copyright, tax</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        A typical course project -- an app with a smart feature that stores user data on a VPS -- is touched by
+        <strong>all four</strong>. The good news: the practical steps overlap heavily, and you already did many of
+        them (HTTPS, secrets in <code>.env</code>, logging, a security review) in seminars 5-12.
+      </p>
+    </div>
+
+    <h2>2) The four regimes at a glance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>GDPR</th><th>AI Act</th><th>NIS2</th><th>Czech national law</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Instrument</strong></td><td>Reg. (EU) 2016/679</td><td>Reg. (EU) 2024/1689</td><td>Dir. (EU) 2022/2555</td><td>national statutes</td></tr>
+          <tr><td><strong>In force</strong></td><td>since 25 May 2018</td><td>phased: prohibitions Feb 2025, GPAI Aug 2025, high-risk 2026-2027</td><td>CZ Act 264/2025 since 1 Nov 2025</td><td>various</td></tr>
+          <tr><td><strong>Applies to</strong></td><td>anyone processing personal data</td><td>providers &amp; deployers of AI</td><td>mid/large digital &amp; critical-sector entities</td><td>anyone doing business online in CZ</td></tr>
+          <tr><td><strong>Max fine</strong></td><td>€20M or 4% of global turnover</td><td>€35M or 7% (prohibited practices)</td><td>€10M or 2% + <strong>personal management liability</strong></td><td>e.g. ČTÚ up to CZK 50M, ČOI up to CZK 5M</td></tr>
+          <tr><td><strong>EU body</strong></td><td>EDPB + national DPAs</td><td>the AI Office</td><td>ENISA + CSIRT network</td><td>—</td></tr>
+          <tr><td><strong>CZ authority</strong></td><td>ÚOOÚ (Czech DPA)</td><td>ČTÚ (SPOC), ÚOOÚ, others</td><td><strong>NÚKIB</strong></td><td>ÚOOÚ, ČTÚ, ČOI, NÚKIB, tax authority</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Two more are on the horizon but <strong>not yet binding obligations</strong> as of mid-2026:
+        <strong>Chat Control / CSAR</strong> (a proposed regulation on detecting child-abuse material in
+        messaging/hosting -- still in negotiation, watch it if you run messaging or hosting) and
+        <strong>copyright of AI-generated content</strong> (shaped by case law and tool terms rather than one
+        statute -- covered under <a href="#czech-law">Czech law</a> below).
+      </p>
+    </div>
+
+    <h2 id="gdpr">3) GDPR -- personal data</h2>
+    <p>
+      <strong>GDPR</strong> governs any processing of <strong>personal data</strong> (anything identifying a
+      person: name, email, IP, uploads, behaviour). You are the <strong>controller</strong> (you decide why and
+      how data is processed); services you use (hosting, Stripe, an email provider, an LLM API) are
+      <strong>processors</strong>. Every processing activity needs a <strong>legal basis</strong> (Art. 6):
+      usually <strong>consent</strong>, <strong>legitimate interest</strong>, or <strong>performance of a
+      contract</strong>. Data subjects have <strong>rights</strong> (access, erasure, portability), and a serious
+      <strong>personal data breach</strong> must be reported to the supervisory authority (in CZ, the
+      <strong>ÚOOÚ</strong>) <strong>within 72 hours</strong>.
+    </p>
+    <p>The compliance work splits into four categories.</p>
+
+    <h3>Consent &amp; transparency (Art. 6, 7)</h3>
+    <ul>
+      <li>A real <strong>cookie/consent banner</strong> -- no pre-ticked boxes, non-essential scripts (analytics, marketing) load <em>only after</em> explicit consent.</li>
+      <li>A <strong>consent log</strong>: record <em>when</em> and <em>to what</em> each user consented (timestamp, consent version), so you can prove it.</li>
+      <li>A way to <strong>withdraw consent</strong> as easily as it was given (a toggle in profile settings).</li>
+    </ul>
+
+    <h3>Data-subject rights (Art. 15, 17, 20)</h3>
+    <ul>
+      <li><strong>Export my data</strong> -- generate a structured JSON/CSV of everything you hold about a user.</li>
+      <li><strong>Right to erasure</strong> -- delete or <strong>anonymise</strong> a user's personal data (keep aggregate analytics; null out or reassign foreign keys instead of breaking integrity).</li>
+      <li>Handle manual requests <strong>within 30 days</strong>.</li>
+    </ul>
+
+    <h3>Security &amp; privacy by design (Art. 25, 32)</h3>
+    <ul>
+      <li><strong>HTTPS/HSTS</strong> everywhere, <strong>hashed+salted passwords</strong> (Argon2id/bcrypt), <strong>secrets in <code>.env</code></strong> (all done in seminars 5, 6, 12).</li>
+      <li><strong>Data minimisation</strong> -- drop form/DB fields you don't actually need.</li>
+      <li><strong>Redact</strong> personal data and secrets from logs (seminar 12).</li>
+    </ul>
+
+    <h3>Processors &amp; breaches (Art. 28, 33)</h3>
+    <ul>
+      <li>Keep an <strong>inventory of sub-processors</strong> (hosting, payments, email, LLM APIs) and sign a <strong>Data Processing Agreement (DPA)</strong> with each.</li>
+      <li>Publish a <strong>Privacy Policy</strong> listing them and how you use data.</li>
+      <li>Have an <strong>Incident Response Plan</strong> for the 72-hour clock.</li>
+    </ul>
+
+    <p>Two ready-made prompts for <strong>Claude Code</strong> (they read your <code>CLAUDE.md</code> / <code>frontend/CLAUDE.md</code> / <code>backend/CLAUDE.md</code> and change the <code>frontend/</code> and <code>backend/</code> folders):</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-gdpr-consent">Copy</button>
+      </div>
+      <pre><code id="s13-gdpr-consent">Read my CLAUDE.md files. Implement GDPR consent handling in the app.
+1. A cookie/consent banner with NO pre-ticked boxes; non-essential scripts
+   (analytics, marketing) initialise only AFTER explicit consent, and the choice
+   persists per client.
+2. A consent log: a DB entity + migration recording user (if any), a hashed IP
+   (data minimisation), a precise timestamp, the consent type, and the version/
+   hash of the text agreed to, plus an endpoint to write it.
+3. A "Privacy" section in the user profile with toggles to withdraw marketing/
+   analytics consent, wired so the change actually gates script loading and email
+   sending. Follow CLAUDE.md; add tests. Commit and push.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-gdpr-rights">Copy</button>
+      </div>
+      <pre><code id="s13-gdpr-rights">Read my CLAUDE.md files. Implement GDPR data-subject rights in the backend and
+frontend.
+1. "Export my data": a service that aggregates all personal data tied to a user
+   across tables into a structured JSON, and a secured "Export my data" button.
+2. "Right to be forgotten": do NOT hard-delete if it breaks referential integrity
+   -- anonymise instead (remove name/email/IP, keep aggregates, null or reassign
+   foreign keys to a "Deleted user"), behind a confirmation dialog.
+3. An admin view listing pending manual data/erasure requests, with a visual
+   alert as a request nears the 30-day legal deadline. Add tests. Commit and push.</code></pre>
+    </div>
+
+    <h2 id="ai-act">4) The AI Act -- artificial intelligence</h2>
+    <p>The <strong>AI Act</strong> (Reg. (EU) 2024/1689) is the first horizontal AI law. Two things decide your obligations: <strong>your role</strong> and <strong>your risk tier</strong>.</p>
+    <ul>
+      <li><strong>Role.</strong> If you don't train foundation models from scratch, you are almost always a <strong>deployer</strong> (you use/integrate AI) rather than a <strong>provider</strong> -- a much lighter burden. Building on OpenAI/Anthropic APIs = deployer.</li>
+      <li><strong>Risk tiers</strong> (obligations rise with risk):</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Tier</th><th>What it is</th><th>Your duty</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Unacceptable</strong> (prohibited, Art. 5)</td><td>social scoring, manipulative AI, emotion recognition at work/school, most biometric categorisation</td><td><strong>do not build it</strong></td></tr>
+          <tr><td><strong>High-risk</strong> (Annex III)</td><td>AI for recruitment, CV screening, employee evaluation, credit, and similar life-affecting decisions</td><td>risk-management system, logging, human oversight, technical documentation, conformity assessment</td></tr>
+          <tr><td><strong>Limited risk</strong> (Art. 50)</td><td>chatbots, and systems that generate text/image/audio/video</td><td><strong>transparency</strong>: tell users they're talking to AI; <strong>label</strong> AI-generated/deepfake content</td></tr>
+          <tr><td><strong>Minimal risk</strong></td><td>internal copilots, code assistants, translators, spam filters</td><td>no formal duties -- but AI-literacy + an internal policy are recommended</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Two duties apply broadly and start early:</p>
+    <ul>
+      <li><strong>AI literacy (Art. 4)</strong> -- since <strong>Feb 2025</strong>, providers <em>and</em> deployers must ensure staff who use AI have adequate training (hallucination/bias risks, prompt-injection awareness, what not to paste into public tools).</li>
+      <li><strong>Transparency (Art. 50)</strong> -- users must know when they interact with AI, and synthetic/deepfake content must be labelled.</li>
+    </ul>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        A typical course app is <strong>limited risk</strong> (a chatbot or a generator) or <strong>minimal
+        risk</strong> (internal tooling). <strong>Avoid accidentally building high-risk</strong>: if you use AI
+        to screen CVs, rank employees, or make binding decisions about people, you're in Annex III territory --
+        don't, unless you're ready for the full conformity regime.
+      </p>
+    </div>
+    <p>Action plan for a limited-risk app, as <strong>Claude Code</strong> prompts:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-aiact-transparency">Copy</button>
+      </div>
+      <pre><code id="s13-aiact-transparency">Read my CLAUDE.md files. Add AI Act transparency (Art. 50) to the app.
+1. Visibly label every AI-generated message/turn (an "[AI]" tag or icon) so it is
+   distinct from human content.
+2. Make a new chat's first message state: "Hi, I'm an AI assistant -- responses
+   may be generated by AI." Match the existing design system. Commit and push.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-aiact-oversight">Copy</button>
+      </div>
+      <pre><code id="s13-aiact-oversight">Read my CLAUDE.md files. Add human oversight (escalation) to the AI feature.
+1. Frontend: a discreet "Talk to a human" button in active AI threads.
+2. Backend: POST /api/chat/escalate that flips the thread from ai_active to
+   human_requested; once in that state, stop auto-sending messages to the LLM,
+   show "Connecting you to a person...", and emit a notification (log/webhook).
+Commit and push.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If your app lets users' data reach a third-party model, also give them an <strong>opt-out</strong> ("Do
+        not use my data to improve AI models") stored as a flag your LLM service checks before sending --
+        overlaps with the GDPR consent work above.
+      </p>
+    </div>
+
+    <h2 id="nis2">5) NIS2 &amp; the Czech Cybersecurity Act -- cybersecurity</h2>
+    <p>
+      <strong>NIS2</strong> (Dir. (EU) 2022/2555), transposed in the Czech Republic by the <strong>Cybersecurity
+      Act (Act 264/2025)</strong> in force since <strong>1 Nov 2025</strong> and enforced by <strong>NÚKIB</strong>,
+      raises the baseline for cybersecurity of digital and critical-sector organisations. It splits regulated
+      entities into <strong>essential</strong> and <strong>important</strong> ones (by sector, size, and
+      turnover). A tiny student project is usually <strong>out of scope</strong> -- but the moment you are a real
+      SaaS/cloud provider of meaningful size, or a <strong>supplier to a regulated company</strong>, it reaches
+      you (directly, or through your clients' supply-chain audits).
+    </p>
+    <p>Core obligations:</p>
+    <ul>
+      <li><strong>Self-identify</strong> through the NÚKIB portal if you cross the thresholds, and keep an <strong>asset register</strong>.</li>
+      <li><strong>Risk management (Art. 21)</strong>: an ISMS, access control + <strong>MFA</strong>, encryption, secure SDLC, business continuity (backups, DR).</li>
+      <li><strong>Supply-chain security</strong> -- vet the models, APIs, and cloud you depend on; keep an <strong>SBOM/AIBOM</strong>.</li>
+      <li><strong>Management accountability (Art. 20)</strong> -- leadership must approve measures, be trained, and can be <strong>personally liable</strong>.</li>
+      <li><strong>Incident reporting</strong> in stages: <strong>early warning within 24h</strong>, a fuller notification within <strong>72h</strong>, a final report within <strong>one month</strong>.</li>
+    </ul>
+    <p>Much of the technical baseline you built in <strong>seminar 12</strong> (structured logging, secrets management, monitoring, backups) <em>is</em> NIS2 hygiene. The AI-specific additions worth a prompt:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-nis2-injection">Copy</button>
+      </div>
+      <pre><code id="s13-nis2-injection">Read my CLAUDE.md files. Harden the AI endpoints against prompt injection (a
+NIS2 information-security measure).
+1. Validation/sanitisation middleware before any user input reaches the LLM.
+2. Input-length limits and checks for unexpected content.
+3. A system-prompt wrapper that instructs the model to ignore user attempts to
+   override instructions.
+4. Log attempts flagged as a likely attack. Add tests. Commit and push.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-nis2-ratelimit">Copy</button>
+      </div>
+      <pre><code id="s13-nis2-ratelimit">Read my CLAUDE.md files. Add rate limiting to protect availability and control
+cost (a NIS2 continuity measure; AI endpoints are prone to resource/bill
+exhaustion).
+1. Rate-limit the backend endpoints that call the LLM, per user or per IP.
+2. Return HTTP 429 when exceeded, and handle it gracefully in the frontend.
+Commit and push.</code></pre>
+    </div>
+
+    <h2 id="czech-law">6) Czech national law -- copyright, liability, consumers, work</h2>
+    <p>Beyond the EU regulations, a Czech online business meets a stack of <strong>national statutes</strong>. The ones that bite an AI app:</p>
+    <p>
+      <strong>Copyright (Act 121/2000, § 5).</strong> In Czech law only a <strong>natural person</strong> can be
+      an author; a pure AI output, without a substantial human creative contribution, is <strong>not protected by
+      copyright</strong> and effectively falls into the <strong>public domain</strong> (anyone may copy it).
+      Practical consequences:
+    </p>
+    <ul>
+      <li>Your <strong>terms of service</strong> should state plainly that raw AI outputs are not copyright-protected.</li>
+      <li>If IP ownership matters, keep a <strong>human creative contribution</strong> and document it (the prompt alone is treated as a mere "idea", not authorship).</li>
+      <li>Some enterprise AI tools offer <strong>IP indemnification</strong> (protection if the AI reproduces someone else's protected work); free tools do not.</li>
+    </ul>
+    <p>
+      <strong>Civil liability (Civil Code, Act 89/2012).</strong> If your AI agent causes a client financial loss,
+      ordinary liability applies (e.g. <strong>§ 2914</strong> for harm caused by someone you use to perform an
+      obligation). The startup bears the risk of its automated workflows -- so gate binding/financial AI actions
+      behind a human.
+    </p>
+    <p>
+      <strong>Trade secrets (Civil Code § 504).</strong> Pasting your proprietary code or internal data into a
+      <strong>public</strong> AI model can forfeit trade-secret status. Bind staff contractually to use only
+      approved/enterprise tools, and prefer a <strong>local model</strong> (seminar 7) for sensitive code.
+    </p>
+    <p>
+      <strong>Consumer protection (Act 634/1992) &amp; e-commerce.</strong> Selling to consumers adds: clear
+      <strong>labelling of AI-generated</strong> prices/content (no deceptive "dark patterns"); a
+      <strong>14-day right of withdrawal</strong> and <strong>pre-contractual information</strong> (§ 1820 Civil
+      Code); the <strong>"lowest price in 30 days"</strong> rule for discounts (§ 12a); <strong>cookie
+      opt-in</strong> (ZEK § 89) and <strong>opt-in marketing</strong> (Act 480/2004). Tax adds <strong>VAT
+      OSS</strong> once cross-border B2C sales pass <strong>€10,000/year</strong>, and <strong>DAC7</strong>
+      reporting for platforms.
+    </p>
+    <p>
+      <strong>Employment (Labour Code, Act 262/2006).</strong> No <strong>covert AI monitoring</strong> of
+      employees (§ 316) without a written internal policy; and don't misclassify staff as contractors
+      ("švarcsystém").
+    </p>
+    <p>Action plan (checklist + two prompts):</p>
+    <ul>
+      <li>Publish <strong>Terms of Service</strong> stating AI outputs aren't copyright-protected, plus <strong>limitation-of-liability</strong> clauses (AI "hallucinations", third-party API outages) in B2B contracts.</li>
+      <li>A <strong>Human-in-the-Loop</strong> confirmation for any AI action that is financial or binding.</li>
+      <li>An <strong>internal AI-use policy</strong> (what data may / may not go into which tools) -- satisfies the Labour Code transparency angle and protects trade secrets.</li>
+      <li><strong>Label AI-generated</strong> content/prices shown to consumers.</li>
+      <li>Use a <strong>local/enterprise LLM</strong> for internal work on proprietary code.</li>
+    </ul>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-cz-hitl">Copy</button>
+      </div>
+      <pre><code id="s13-cz-hitl">Read my CLAUDE.md files. Implement a Human-in-the-Loop step (Civil Code liability)
+for AI workflows that take financial or binding actions.
+Identify those endpoints/actions; add a confirmation modal in the frontend and a
+"waiting_for_approval" state in the DB until the user manually confirms. Commit
+and push.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s13-cz-labelling">Copy</button>
+      </div>
+      <pre><code id="s13-cz-labelling">Read my CLAUDE.md files. Add clear "Generated by AI" labelling (Czech Consumer
+Protection Act) to any recommendation, price, or content produced by an AI agent
+-- a visible badge (e.g. a sparkles icon + "Generated by AI") with a tooltip
+explaining how it was produced. Match the design system. Commit and push.</code></pre>
+    </div>
+
+    <h2 id="ai-at-work">7) Using AI safely at work</h2>
+    <p>Because <em>you</em> build with AI tools every day, the most immediate compliance surface is your own workflow. Five golden rules distilled from the four regimes:</p>
+    <ol>
+      <li><strong>Approved tools only.</strong> Never use free/personal AI accounts for work data. Free consumer tiers default to <strong>training on your inputs</strong> (opt-out) and give <strong>no contractual guarantees</strong>; enterprise/paid tiers and APIs are contractually protected and don't train on your data. Look for a <strong>DPA</strong>, EU <strong>data residency</strong> / the <strong>Data Privacy Framework</strong> for EU-US transfers, and ideally <strong>Zero Data Retention</strong>.</li>
+      <li><strong>Protect data.</strong> Don't paste client personal data, secrets, or trade secrets into public models -- once in a training set it's practically unrecoverable (breaking the GDPR right to erasure) and can forfeit trade-secret protection. Apply <strong>data minimisation</strong> even in approved tools.</li>
+      <li><strong>Verify outputs.</strong> LLMs <strong>hallucinate</strong> -- invented facts, laws, APIs. Every AI-generated answer <em>and every line of AI-generated code</em> is untrusted until reviewed and tested (code review, security scan -- seminar 12).</li>
+      <li><strong>Be transparent.</strong> If AI produced client-facing content, say so (AI Act Art. 50).</li>
+      <li><strong>Mind bias &amp; autonomy.</strong> Don't let AI make final decisions about people (hiring, evaluation) without human oversight -- that's both high-risk under the AI Act and monitoring-sensitive under the Labour Code.</li>
+    </ol>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Coding-agent specifics.</strong> Watch three risks when using Claude Code / Copilot:
+        <strong>secret leakage</strong> (open files with API keys can be sent as context -- keep secrets in
+        <code>.env</code>, not open editor tabs), <strong>vulnerable code</strong> (LLMs learned from buggy
+        public code -- scan and review, seminar 12), and <strong>licence contamination</strong> (an agent can
+        reproduce GPL-licensed snippets that would infect your codebase -- review provenance of non-trivial
+        generated code).
+      </p>
+    </div>
+
+    <h2 id="action-plan">8) Your consolidated compliance action plan</h2>
+    <p>Merge everything above into one prioritised list. Do the <strong>high-risk / low-effort</strong> items first (they're cheap and cover the worst exposure), then the rest.</p>
+    <p><strong>Do first (cheap, high impact):</strong></p>
+    <ul>
+      <li>HTTPS/HSTS + hashed passwords + secrets in <code>.env</code> (seminars 5, 6, 12).</li>
+      <li>Cookie/consent banner with no pre-ticked boxes; scripts load only after consent.</li>
+      <li>Redact secrets &amp; personal data from logs (seminar 12).</li>
+      <li>AI transparency: label AI messages/content; "you're talking to an AI" notice.</li>
+      <li>Inventory sub-processors (hosting, payments, email, LLM API) and sign <strong>DPAs</strong>; publish a <strong>Privacy Policy</strong>.</li>
+      <li>Approved-tools + internal AI-use policy; verify/scan all AI-generated code.</li>
+    </ul>
+    <p><strong>Do next (moderate effort):</strong></p>
+    <ul>
+      <li>Consent log + withdraw-consent toggle.</li>
+      <li>Data export + right-to-erasure (anonymisation) + 30-day request handling.</li>
+      <li>Human-in-the-Loop for binding/financial AI actions; a "talk to a human" escalation.</li>
+      <li>Prompt-injection defences + rate limiting on AI endpoints.</li>
+      <li>Terms of Service (AI-output copyright note, liability limits) + consumer AI labelling.</li>
+      <li>Incident Response Plan (GDPR 72h; NIS2 24h/72h/1-month if in scope).</li>
+    </ul>
+    <p><strong>Assess (do only if it applies to you):</strong></p>
+    <ul>
+      <li><strong>NIS2 self-identification</strong> via NÚKIB if you cross the size/sector thresholds; asset register, MFA, SBOM/AIBOM, management training.</li>
+      <li><strong>AI Act high-risk</strong> conformity regime -- only if you truly build Annex III systems (and prefer not to).</li>
+      <li><strong>VAT OSS / DAC7</strong> once cross-border sales or platform activity cross the thresholds.</li>
+    </ul>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Turn this into a living document: run the <strong>security review</strong> from seminar 12
+        (<code>/security-review</code> + the Fable sweep), keep a <code>docs/compliance.md</code>, and re-check
+        when you add a feature that touches personal data, AI output, or money.
+      </p>
+    </div>
+
+    <h2>9) Sources &amp; disclaimer</h2>
+    <p>
+      Primary sources: <strong>EUR-Lex</strong> (GDPR 2016/679, AI Act 2024/1689, NIS2 2022/2555),
+      <strong>EDPB</strong> and <strong>ÚOOÚ</strong> (data protection), the EU <strong>AI Office</strong> and
+      <a href="https://artificialintelligenceact.eu" target="_blank" rel="noopener noreferrer">artificialintelligenceact.eu</a>,
+      <strong>NÚKIB</strong> (<a href="https://nis2.nukib.cz" target="_blank" rel="noopener noreferrer">nis2.nukib.cz</a>),
+      and the Czech statutes on <strong>e-Sbírka</strong> / <strong>Zákony pro lidi</strong> (Acts 121/2000,
+      89/2012, 634/1992, 262/2006, 264/2025, 480/2004, 127/2005).
+    </p>
+    <div class="callout callout--danger">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Reminder:</strong> this seminar is an educational snapshot, <strong>not legal advice</strong>. It
+        gives you enough to recognise which rules apply and to do the obvious engineering right; for anything
+        with real stakes, get qualified legal and security advice on your specific product.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

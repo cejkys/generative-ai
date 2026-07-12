@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Právní kompas pro AI Startupy (ČR)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Warm Neutrals with Amber/Teal Accents -->
+    <!-- Application Structure Plan: Dashboard-style SPA zaměřená na akceschopnost. Horní navigace rozděluje aplikaci na 'Právní přehled' (kategorizovaný na Interní/Externí), 'Akční plán' (interaktivní checklist s AI prompty) a 'Dashboard rizik' (vizualizace). Tato struktura odděluje právní teorii od praktických kroků implementace a umožňuje zakladatelům a vývojářům snadno konzumovat výzkum a delegovat úkoly na autonomní agenty. -->
+    <!-- Visualization & Content Choices: 
+         1. Doughnut Chart -> Goal: Inform on Risk Distribution -> Justification: Ukazuje proporční rozložení právních rizik napříč duševním vlastnictvím, občanským a pracovním právem. -> Library: Chart.js.
+         2. Bar Chart -> Goal: Organize Implementation Effort -> Justification: Vizualizuje odhadovaný čas potřebný pro kroky k dosažení compliance. -> Library: Chart.js.
+         3. Interactive Checklist with Agent Prompts -> Goal: Change/Action -> Justification: Mění právní texty na funkční úkoly a přímo poskytuje prompty pro nakrmení AI agentů spravujících repozitář. -> Method: HTML/JS arrays + Clipboard API.
+         4. HTML Nodes Diagram -> Goal: Relationships -> Justification: Ukazuje, kde se zákony aplikují v AI workflow bez zakázaného SVG/Mermaid. -> Method: Tailwind flexbox.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        /* Chart Container Styling conforming to mandatory requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        
+        /* Custom Checkbox Styling */
+        .custom-checkbox {
+            appearance: none;
+            background-color: #fff;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 2px solid #d6d3d1;
+            border-radius: 0.15em;
+            transform: translateY(-0.075em);
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+        }
+        .custom-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em var(--tw-text-opacity, 1) rgb(180 83 9);
+            background-color: rgb(180 83 9);
+            transform-origin: bottom left;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .custom-checkbox:checked::before {
+            transform: scale(1);
+        }
+        
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Prompt container */
+        .prompt-box {
+            display: none;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        .prompt-box.open {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl font-bold text-amber-700">&#9878;</span>
+                <h1 class="text-xl font-bold text-stone-900">CZ AI Legal Kompas</h1>
+            </div>
+            <nav class="flex gap-2 sm:gap-4 overflow-x-auto">
+                <button onclick="switchTab('overview')" id="btn-overview" class="tab-btn whitespace-nowrap px-3 py-2 text-sm font-medium rounded-md bg-stone-100 text-stone-900 border border-stone-200 transition-colors">Právní přehled</button>
+                <button onclick="switchTab('action')" id="btn-action" class="tab-btn whitespace-nowrap px-3 py-2 text-sm font-medium rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-50 transition-colors">Akční plán & Agenti</button>
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn whitespace-nowrap px-3 py-2 text-sm font-medium rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-50 transition-colors">Dashboard rizik</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- TAB 1: Legal Overview -->
+        <section id="tab-overview" class="tab-content active">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">Národní právní rámec pro AI (ČR)</h2>
+                <p class="text-lg text-stone-600 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                    Tato sekce analyzuje specifické <strong>české zákony</strong> ovlivňující váš AI startup. Záměrně jsou vynechána obecná nařízení EU (GDPR, AI Act, NIS2, Chat Control), abychom se soustředili čistě na lokální legislativu upravující duševní vlastnictví, občanskoprávní odpovědnost a pracovněprávní vztahy. Informace jsou rozděleny dle dopadu na váš <strong>Interní tým</strong> (procesy, HR) a na <strong>Externí klienty</strong> (B2B/B2C).
+                </p>
+            </div>
+
+            <!-- Toggle Internal/External -->
+            <div class="flex justify-center mb-8">
+                <div class="inline-flex bg-stone-200 rounded-lg p-1">
+                    <button onclick="toggleCategory('external')" id="toggle-external" class="cat-toggle px-6 py-2 rounded-md bg-white shadow text-sm font-bold text-amber-700 transition-all">Externí (Směrem ke klientům)</button>
+                    <button onclick="toggleCategory('internal')" id="toggle-internal" class="cat-toggle px-6 py-2 rounded-md text-sm font-medium text-stone-600 hover:text-stone-900 transition-all">Interní (Směrem k týmu)</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Content Area -->
+            <div id="law-content-area" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- TAB 2: Action Plan -->
+        <section id="tab-action" class="tab-content">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">Konkrétní kroky & Implementace</h2>
+                <p class="text-lg text-stone-600 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                    Porozumění zákonu je pouze první krok. Tato sekce překládá české právní požadavky do <strong>akčního checklistu</strong> pro váš inženýrský, právní a HR tým. U položek vyžadujících zásah do kódu aplikace jsou k dispozici předpřipravené <strong>prompty pro vašeho AI Agenta</strong> spravujícího repozitář na VPS.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+                <div class="p-6 bg-stone-50 border-b border-stone-200 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-stone-800">Checklist pro Compliance</h3>
+                    <div class="flex gap-2 text-sm">
+                        <span class="px-2 py-1 bg-amber-100 text-amber-800 rounded font-medium">Vysoká priorita</span>
+                        <span class="px-2 py-1 bg-stone-200 text-stone-700 rounded font-medium">Standardní</span>
+                    </div>
+                </div>
+                <div id="checklist-container" class="divide-y divide-stone-100">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Risk Dashboard -->
+        <section id="tab-dashboard" class="tab-content">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-900 mb-4">Analytika rizik a úsilí</h2>
+                <p class="text-lg text-stone-600 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                    Tento dashboard vizualizuje expozici vašeho startupu vůči českému právnímu řádu a odhadované úsilí (v hodinách) nutné ke zmírnění těchto rizik. Využijte tyto poznatky k prioritizaci vašeho vývojového plánu (roadmapy).
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Chart 1: Risk Distribution -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-lg font-bold text-stone-800 mb-2 text-center">Rozložení právního rizika dle zákonů</h3>
+                    <p class="text-sm text-stone-500 text-center mb-4">Relativní expozice v rámci českého právního rámce.</p>
+                    <div class="chart-container">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Effort to Comply -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-lg font-bold text-stone-800 mb-2 text-center">Úsilí na implementaci (Hodiny)</h3>
+                    <p class="text-sm text-stone-500 text-center mb-4">Odhadovaný čas pro realizaci konkrétních kroků.</p>
+                    <div class="chart-container">
+                        <canvas id="effortChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Structural Flow mapping (HTML/CSS Diagram) -->
+            <div class="mt-8 bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <h3 class="text-lg font-bold text-stone-800 mb-6 text-center">Mapování práva na AI Workflow</h3>
+                
+                <div class="flex flex-col md:flex-row items-center justify-center gap-4 text-center">
+                    
+                    <div class="p-4 border-2 border-stone-300 rounded-lg bg-stone-50 w-48">
+                        <div class="text-xl mb-2">&#128193;</div>
+                        <div class="font-bold text-sm">Vstup dat / Trénink</div>
+                        <div class="text-xs text-stone-500 mt-1">Zákon č. 121/2000 Sb. (Autorské právo)</div>
+                    </div>
+
+                    <div class="text-2xl text-stone-400 hidden md:block">&#10142;</div>
+                    <div class="text-2xl text-stone-400 md:hidden">&#11015;</div>
+
+                    <div class="p-4 border-2 border-amber-600 rounded-lg bg-amber-50 w-48 shadow-md">
+                        <div class="text-xl mb-2">&#9881;</div>
+                        <div class="font-bold text-sm text-amber-900">AI Agent Workflow</div>
+                        <div class="text-xs text-amber-700 mt-1">Logika & Exekuce aplikace</div>
+                    </div>
+
+                    <div class="text-2xl text-stone-400 hidden md:block">&#10142;</div>
+                    <div class="text-2xl text-stone-400 md:hidden">&#11015;</div>
+
+                    <div class="flex flex-col gap-4">
+                        <div class="p-3 border-2 border-stone-300 rounded-lg bg-stone-50 w-48">
+                            <div class="font-bold text-sm">Výstup pro klienta</div>
+                            <div class="text-xs text-stone-500 mt-1">Občanský zákoník (Odpovědnost)</div>
+                        </div>
+                        <div class="p-3 border-2 border-stone-300 rounded-lg bg-stone-50 w-48">
+                            <div class="font-bold text-sm">Akce zaměstnance</div>
+                            <div class="text-xs text-stone-500 mt-1">Zákoník práce (Sledování)</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal for custom message -->
+    <div id="copy-modal" class="fixed bottom-5 right-5 bg-stone-900 text-white px-6 py-3 rounded shadow-lg transform transition-transform translate-y-20 opacity-0 z-50">
+        Prompt úspěšně zkopírován do schránky!
+    </div>
+
+    <script>
+        // --- DATA STORE ---
+        const legalData = [
+            {
+                category: 'external',
+                title: 'Autorské právo a vlastnictví výstupů',
+                act: 'Zákon č. 121/2000 Sb. (Autorský zákon)',
+                description: 'Dle českého práva (§ 5) musí být autorem fyzická osoba. Výstupy generované umělou inteligencí, bez významného tvůrčího zásahu člověka, nepožívají autorskoprávní ochrany a spadají do public domain (volné dílo).',
+                impact: 'Klienti si nemohou nárokovat autorská práva na čisté AI výstupy vygenerované vaší aplikací.',
+                icon: '&#169;'
+            },
+            {
+                category: 'external',
+                title: 'Odpovědnost za chyby AI',
+                act: 'Zákon č. 89/2012 Sb. (Občanský zákoník)',
+                description: 'Pokud váš AI agent udělá chybu způsobující finanční škodu klientovi, uplatní se standardní pravidla odpovědnosti (§ 2914 - Odpovědnost za pomocníka, nebo § 2936 - Odpovědnost za vadu výrobku).',
+                impact: 'Startup nese objektivní odpovědnost za škody způsobené automatizovanými agentními workflow poskytovanými jako služba.',
+                icon: '&#9888;'
+            },
+            {
+                category: 'external',
+                title: 'Ochrana spotřebitele (B2C)',
+                act: 'Zákon č. 634/1992 Sb. (Zákon o ochraně spotřebitele)',
+                description: 'Využívání AI k dynamické úpravě cen (profilování) nebo ke klamavému navádění spotřebitelů bez dostatečné transparentnosti porušuje pravidla proti nekalým obchodním praktikám.',
+                impact: 'Vyžaduje jasné označení interakcí a rozhodnutí prováděných AI, pokud jednáte se spotřebiteli.',
+                icon: '&#128101;'
+            },
+            {
+                category: 'internal',
+                title: 'Sledování zaměstnanců pomocí AI',
+                act: 'Zákon č. 262/2006 Sb. (Zákoník práce)',
+                description: 'Ustanovení § 316 zakazuje skryté a neopodstatněné sledování zaměstnanců. Pokud AI agenti analyzují produktivitu nebo komunikaci na pracovišti, platí přísná pravidla o nezbytnosti a předchozím informování.',
+                impact: 'Nemůžete nasadit AI agenty k tichému monitorování výkonu bez písemné interní směrnice.',
+                icon: '&#128065;'
+            },
+            {
+                category: 'internal',
+                title: 'Poskytování AI nástrojů a BOZP',
+                act: 'Zákon č. 262/2006 Sb. (Zákoník práce)',
+                description: 'Zaměstnavatel musí zajistit bezpečné pracovní prostředky. Pokud AI workflow způsobuje extrémní psychický stres nebo spoléhá na neobjektivní data ovlivňující odměny, porušuje to zásady BOZP.',
+                impact: 'Vyžaduje dohled HR oddělení nad tím, jak jsou interní AI nástroje využívány k delegování úkolů.',
+                icon: '&#128737;'
+            },
+            {
+                category: 'internal',
+                title: 'Ochrana obchodního tajemství',
+                act: 'Zákon č. 89/2012 Sb. (Občanský zákoník)',
+                description: 'Ustanovení § 504 definuje obchodní tajemství. Odesílání interních dat startupu (kódu) do veřejných AI modelů třetích stran bez enterprise smluv může vést ke ztrátě statutu obchodního tajemství.',
+                impact: 'Zaměstnanci musí být smluvně vázáni nevkládat proprietární kód do veřejných AI (např. free verze ChatGPT).',
+                icon: '&#128274;'
+            }
+        ];
+
+        const actionSteps = [
+            { 
+                id: 1, 
+                text: "Sepsat a zveřejnit Obchodní podmínky (ToS) jasně deklarující, že na čisté AI výstupy se nevztahuje autorské právo dle legislativy ČR.", 
+                type: "external", priority: "high", hours: 10 
+            },
+            { 
+                id: 2, 
+                text: "Implementovat potvrzovací UI 'Human-in-the-Loop' pro všechny AI workflow provádějící finanční či závazné akce za účelem mitigace odpovědnosti dle Občanského zákoníku.", 
+                type: "external", priority: "high", hours: 25,
+                agentPrompt: "Na základě Občanského zákoníku (odpovědnost za škodu) implementuj funkci 'Human-in-the-loop' pro všechny AI workflow, které provádějí finanční nebo závazné úkony za klienta. Analyzuj backend a frontend repozitář, identifikuj tyto kritické endpointy/akce a přidej mezikrok – potvrzovací UI modal na frontendu a status 'čeká_na_schválení' v databázi, dokud uživatel akci manuálně nepotvrdí. Detaily o stacku a vývoji si načti ze souboru AGENTS.md."
+            },
+            { 
+                id: 3, 
+                text: "Vytvořit Vnitřní předpis výslovně definující, jak mohou zaměstnanci využívat AI v práci, čímž se splní požadavky na transparentnost dle Zákoníku práce.", 
+                type: "internal", priority: "high", hours: 8 
+            },
+            { 
+                id: 4, 
+                text: "Přidat doložky o omezení odpovědnosti do B2B smluv (SLA), specificky řešící 'halucinace' AI a výpadky API třetích stran.", 
+                type: "external", priority: "standard", hours: 5 
+            },
+            { 
+                id: 5, 
+                text: "Provést audit interních HR AI nástrojů k ujištění, že neprovádějí skryté monitorování výkonu zaměstnanců (§ 316 Zákoník práce).", 
+                type: "internal", priority: "standard", hours: 12 
+            },
+            { 
+                id: 6, 
+                text: "Nasadit lokální (nebo enterprise) instanci LLM pro interní vývoj a kódování pro zachování ochrany obchodního tajemství (§ 504 OZ).", 
+                type: "internal", priority: "high", hours: 40,
+                agentPrompt: "S cílem ochrany obchodního tajemství (§ 504 Občanského zákoníku) navrhni a implementuj bezpečné lokální vývojové prostředí. Uprav Docker Compose konfiguraci a přidej kontejner s lokálním LLM (např. Ollama s modelem Llama 3). Následně přesměruj volání interních nástrojů aplikace pro zpracování našich dat z veřejných API (např. OpenAI) na tuto lokální instanci, aby náš kód neopouštěl VPS. Detaily architektury vyčti z AGENTS.md."
+            },
+            { 
+                id: 7, 
+                text: "Implementovat jasné označení prvků v UI, pokud je cenotvorba nebo obsah pro spotřebitele generován pomocí AI (Zákon o ochraně spotřebitele).", 
+                type: "external", priority: "standard", hours: 15,
+                agentPrompt: "Pro splnění českého Zákona o ochraně spotřebitele implementuj jasné označení obsahu a rozhodnutí generovaných umělou inteligencí. Analyzuj frontend komponenty a přidej viditelný štítek (např. ikonu jisker a text 'Generováno AI') ke všem doporučením nebo dynamickým cenám, které jsou výsledkem AI agenta. Zajisti, aby komponenta měla i tooltip vysvětlující princip generování. Postupuj dle design manuálu v AGENTS.md."
+            }
+        ];
+
+        // --- STATE ---
+        let currentCategory = 'external';
+
+        // --- RENDER FUNCTIONS ---
+        function renderOverview() {
+            const container = document.getElementById('law-content-area');
+            container.innerHTML = '';
+            
+            const filteredData = legalData.filter(item => item.category === currentCategory);
+            
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl p-6 shadow-sm border border-stone-200 hover:shadow-md transition-shadow flex flex-col h-full";
+                card.innerHTML = `
+                    <div class="text-3xl mb-3 text-amber-600">${item.icon}</div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-1">${item.title}</h3>
+                    <span class="inline-block px-2 py-1 bg-stone-100 text-stone-600 text-xs font-semibold rounded mb-3">${item.act}</span>
+                    <p class="text-sm text-stone-600 flex-grow mb-4">${item.description}</p>
+                    <div class="mt-auto pt-4 border-t border-stone-100">
+                        <strong class="text-sm text-stone-900 block mb-1">Dopad na aplikaci/startup:</strong>
+                        <p class="text-sm text-amber-800">${item.impact}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            
+            actionSteps.forEach(step => {
+                const priorityClass = step.priority === 'high' ? 'bg-amber-50 border-l-4 border-amber-500' : 'bg-white border-l-4 border-stone-300';
+                const tagClass = step.type === 'internal' ? 'bg-stone-200 text-stone-700' : 'bg-blue-100 text-blue-800';
+                
+                let promptHtml = '';
+                if (step.agentPrompt) {
+                    promptHtml = `
+                        <div class="mt-3">
+                            <button onclick="togglePrompt(${step.id})" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
+                                <span>&#129302;</span> Zobrazit prompt pro AI Agenta
+                            </button>
+                            <div id="prompt-box-${step.id}" class="prompt-box mt-2 bg-stone-900 rounded-md p-3 relative border border-stone-700">
+                                <button onclick="copyPrompt(${step.id})" class="absolute top-2 right-2 text-stone-400 hover:text-white transition-colors" title="Zkopírovat">
+                                    &#128203;
+                                </button>
+                                <p id="prompt-text-${step.id}" class="text-xs font-mono text-stone-300 leading-relaxed pr-6">${step.agentPrompt}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const item = document.createElement('div');
+                item.className = `p-4 flex gap-4 items-start hover:bg-stone-50 transition-colors ${priorityClass}`;
+                item.innerHTML = `
+                    <div class="pt-1">
+                        <input type="checkbox" class="custom-checkbox" id="step-${step.id}">
+                    </div>
+                    <div class="flex-grow">
+                        <label for="step-${step.id}" class="text-stone-800 font-medium cursor-pointer block mb-1">${step.text}</label>
+                        <div class="flex gap-2 mb-1">
+                            <span class="text-xs px-2 py-0.5 rounded uppercase tracking-wide font-bold ${tagClass}">${step.type === 'internal' ? 'Interní' : 'Externí'}</span>
+                            <span class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-500 flex items-center gap-1">&#9202; ~${step.hours} hod</span>
+                        </div>
+                        ${promptHtml}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            // Add event listeners for checkboxes to strike through text
+            document.querySelectorAll('.custom-checkbox').forEach(box => {
+                box.addEventListener('change', function() {
+                    const label = this.closest('div.p-4').querySelector('label');
+                    if(this.checked) {
+                        label.classList.add('line-through', 'text-stone-400');
+                    } else {
+                        label.classList.remove('line-through', 'text-stone-400');
+                    }
+                });
+            });
+        }
+
+        // --- INTERACTION LOGIC ---
+        function toggleCategory(cat) {
+            currentCategory = cat;
+            
+            const extBtn = document.getElementById('toggle-external');
+            const intBtn = document.getElementById('toggle-internal');
+            
+            if (cat === 'external') {
+                extBtn.className = "cat-toggle px-6 py-2 rounded-md bg-white shadow text-sm font-bold text-amber-700 transition-all";
+                intBtn.className = "cat-toggle px-6 py-2 rounded-md text-sm font-medium text-stone-600 hover:text-stone-900 transition-all";
+            } else {
+                intBtn.className = "cat-toggle px-6 py-2 rounded-md bg-white shadow text-sm font-bold text-amber-700 transition-all";
+                extBtn.className = "cat-toggle px-6 py-2 rounded-md text-sm font-medium text-stone-600 hover:text-stone-900 transition-all";
+            }
+            
+            renderOverview();
+        }
+
+        function switchTab(tabId) {
+            // Hide all
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-stone-100', 'text-stone-900', 'border-stone-200');
+                el.classList.add('text-stone-500', 'border-transparent');
+            });
+            
+            // Show target
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            // Update button style
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('text-stone-500', 'border-transparent');
+            activeBtn.classList.add('bg-stone-100', 'text-stone-900', 'border-stone-200');
+
+            // Render charts
+            if (tabId === 'dashboard') {
+                initCharts();
+            }
+        }
+
+        function togglePrompt(id) {
+            const box = document.getElementById(`prompt-box-${id}`);
+            box.classList.toggle('open');
+        }
+
+        function copyPrompt(id) {
+            const textToCopy = document.getElementById(`prompt-text-${id}`).innerText;
+            
+            // Fallback for iframe safety using execCommand
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            // Prevent scrolling to bottom of page in MS Edge.
+            textArea.style.position = "fixed";
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if(successful) {
+                    showCopyModal();
+                }
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function showCopyModal() {
+            const modal = document.getElementById('copy-modal');
+            modal.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- CHARTS (Chart.js) ---
+        let riskChartInstance = null;
+        let effortChartInstance = null;
+
+        function initCharts() {
+            const riskData = { IP: 30, CivilLiability: 50, LaborHR: 20 };
+            
+            let extHours = actionSteps.filter(s => s.type === 'external').reduce((acc, curr) => acc + curr.hours, 0);
+            let intHours = actionSteps.filter(s => s.type === 'internal').reduce((acc, curr) => acc + curr.hours, 0);
+
+            if(riskChartInstance) riskChartInstance.destroy();
+            if(effortChartInstance) effortChartInstance.destroy();
+
+            // Chart 1: Risk Doughnut
+            const ctxRisk = document.getElementById('riskChart').getContext('2d');
+            riskChartInstance = new Chart(ctxRisk, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Duševní vlastnictví (Zákon č. 121/2000)', 'Občanskoprávní odpovědnost (Zákon č. 89/2012)', 'Pracovní právo a HR (Zákon č. 262/2006)'],
+                    datasets: [{
+                        data: [riskData.IP, riskData.CivilLiability, riskData.LaborHR],
+                        backgroundColor: ['#d97706', '#b45309', '#e7e5e4'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#44403c', padding: 20, font: { family: "'Inter', sans-serif" } } },
+                        tooltip: {
+                            callbacks: { label: function(context) { return ' ' + context.label + ': ' + context.parsed + '% Expozice'; } }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // Chart 2: Effort Bar
+            const ctxEffort = document.getElementById('effortChart').getContext('2d');
+            effortChartInstance = new Chart(ctxEffort, {
+                type: 'bar',
+                data: {
+                    labels: ['Externí (Klientské) úpravy', 'Interní (Týmové) úpravy'],
+                    datasets: [{
+                        label: 'Odhadované hodiny',
+                        data: [extHours, intHours],
+                        backgroundColor: ['#d97706', '#a8a29e'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f5f5f4' }, ticks: { color: '#78716c' } },
+                        x: { grid: { display: false }, ticks: { color: '#78716c' } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: { label: function(context) { return ' ' + context.parsed.y + ' Hodin'; } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- INIT ---
+        window.onload = () => {
+            renderOverview();
+            renderChecklist();
+        };
+
+    </script>
+</body>
+</html>

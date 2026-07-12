@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 9 — RAG: answering over your own documents, inside your app</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 9</span>
+      <h1 class="unit__title">RAG: answering over your own documents, inside your app</h1>
+      <p class="unit__lede">
+        Add a vector database, index your own documents, extend the seminar-6 abstraction layer with
+        embeddings, and answer over your files — with citations — inside the app itself.
+      </p>
+    </header>
+
+    <p>
+      Your app can already call an LLM (seminar 6) and even a local one (seminar 7). But the model only knows
+      what it was trained on -- not <em>your</em> files. In this seminar you add <strong>RAG</strong>
+      (<em>Retrieval-Augmented Generation</em>): a smart feature that answers questions over your own documents,
+      <strong>with citations</strong>, and lives <strong>inside the app you already built</strong>. You add a
+      <strong>vector database</strong> (Qdrant) on the app's Docker network, index the files in <code>docs/</code>,
+      extend your <strong>LLM abstraction layer</strong> with embeddings, and wire a RAG-powered smart feature
+      into the frontend -- so the answer shows up at <code>https://&lt;surname&gt;.aibr.cz</code>, not on a
+      separate site.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_6.html" target="_blank" rel="noopener noreferrer">Seminar 6</a> finished: your app is deployed at <code>https://&lt;surname&gt;.aibr.cz</code>, its smart features run through the backend <strong>LLM abstraction layer</strong>, and <code>OPENAI_API_KEY</code> is in the project <code>.env</code>.</li>
+          <li>If you did <a href="seminar_7.html" target="_blank" rel="noopener noreferrer">seminar 7</a> (local LLM), its containers are <strong>stopped</strong> -- we confirm that below, and reuse the freed RAM.</li>
+          <li>You are connected to the server in VS Code (Remote-SSH).</li>
+          <li>A few <strong>documents to ask about</strong> -- PDF and/or <code>.txt</code> / <code>.md</code>. For the first test, 2--5 files so indexing takes seconds, not minutes.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li><strong>Qdrant</strong> running in Docker on the app's network (internal only, persisted storage).</li>
+      <li>Your documents in <code>docs/</code>, <strong>chunked and embedded</strong> into Qdrant, with a hash check so a restart does not re-embed unchanged files.</li>
+      <li>Your <strong>abstraction layer extended</strong> with an embeddings method -- RAG never calls the OpenAI SDK directly.</li>
+      <li>A <strong>RAG smart feature in your app</strong>: a backend <code>ask</code> endpoint and a frontend that shows the answer with sources (a text answer, or a chatbot), live at <code>https://&lt;surname&gt;.aibr.cz</code>.</li>
+      <li>Updated <strong><code>~/CLAUDE.md</code></strong> and <strong><code>backend/CLAUDE.md</code></strong>.</li>
+    </ul>
+
+    <h2>1) Quick check</h2>
+    <p>Connect to the server in VS Code (Remote-SSH) and confirm the ground is in place:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s9-check">Copy</button>
+      </div>
+      <pre><code id="s9-check">cd ~/&lt;repo&gt;
+claude --version
+docker --version
+docker ps        # traefik, your app (frontend/backend), and n8n running</code></pre>
+    </div>
+    <p>
+      The <strong>local LLM from seminar 7 should not be running</strong> -- you stopped it at the end of that
+      seminar, and RAG reuses that RAM. Confirm, and stop it if it somehow came back up:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s9-localllm">Copy</button>
+      </div>
+      <pre><code id="s9-localllm">docker ps | grep -i -E 'ollama|open-webui' || echo "local LLM is stopped -- good"
+# if it IS listed: cd ~/local-llm &amp;&amp; docker compose stop &amp;&amp; cd ~/&lt;repo&gt;</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        We only <strong>stop</strong> the local LLM (keep its named volumes), never <code>down -v</code> -- that
+        would delete the downloaded model. <code>llm.&lt;surname&gt;.aibr.cz</code> stays reserved for it; RAG
+        does <strong>not</strong> take a subdomain (see section 4).
+      </p>
+    </div>
+
+    <h2>2) What RAG is, and when to build your own</h2>
+    <p>
+      <strong>RAG</strong> lets an LLM answer over your own documents <strong>without fine-tuning</strong>. The
+      idea is simple: before you send the model a question, you find the few most relevant snippets from your
+      material and hand them to the model as context. It then answers <em>from those snippets</em>, not from its
+      training memory -- and can show <strong>citations</strong> for where each fact came from.
+    </p>
+    <p>Typical use cases:</p>
+    <ul>
+      <li>Company wiki, internal policies, manuals.</li>
+      <li>Contracts, annual reports, legal material.</li>
+      <li>Study notes, textbooks, lecture material.</li>
+      <li>Customer support over product documentation.</li>
+      <li>A personal "second brain" over your own files.</li>
+    </ul>
+    <p>Before building your own, check whether a hosted tool is enough:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Tool</th><th>Good for</th><th>Limits</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>ChatGPT Projects / Custom GPT</strong></td><td>one person, a few dozen files</td><td>file size/count caps, no integration into your own app</td></tr>
+          <tr><td><strong>Claude Projects</strong></td><td>one person, docs that fit the context</td><td>small volume, no custom logic</td></tr>
+          <tr><td><strong>NotebookLM</strong></td><td>study, research, notes-to-podcast</td><td>Google ecosystem only, no API to integrate</td></tr>
+          <tr><td><strong>OpenAI Assistants API + file_search</strong></td><td>developers wanting managed RAG</td><td>less control over chunking/citations, vendor lock-in</td></tr>
+          <tr><td><strong>Microsoft Copilot Studio</strong></td><td>firms in the M365 ecosystem</td><td>licensing, Microsoft-centric integration</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Your own RAG is worth it when you need <strong>control over your data</strong> (sensitive material must not
+      leave your server -- GDPR, NDA), <strong>integration into your own app or API</strong> (exactly what we do
+      here), <strong>custom logic</strong> for chunking/reranking/metadata filters, or <strong>cost control at
+      large volume</strong>. If you only have a few dozen files and no integration, a hosted tool gives you an
+      answer in minutes. For <em>learning</em>, building your own is the point -- hosted tools hide the whole
+      process.
+    </p>
+
+    <h2>3) Key concepts</h2>
+    <ul>
+      <li><strong>Embedding</strong> -- text turned into a vector of numbers (typically 1536 or 3072 dimensions) that captures its <em>meaning</em>. Texts with similar meaning have nearby vectors. It is deterministic: the same text -> the same vector.</li>
+      <li><strong>Chunk</strong> -- a document split into short passages (~300--800 tokens). Too small loses context ("...and that is why it is illegal" means nothing alone); too large dilutes relevance (the model gets half a page for one sentence).</li>
+      <li><strong>Overlap</strong> -- neighbouring chunks share a little text (~10--20%) so an important sentence is not cut exactly at a chunk boundary.</li>
+      <li><strong>Vector database</strong> -- stores embeddings with metadata (source, position, the original text) and quickly finds the <em>k nearest</em> vectors to a query (usually by cosine similarity).</li>
+      <li><strong>Top-k retrieval</strong> -- the query is embedded, then the <em>k</em> nearest chunks (typically 3--5) are pulled and passed to the LLM as context.</li>
+      <li><strong>System prompt</strong> -- the standing instruction for how to use the snippets. Typically: <em>"Answer only from the provided snippets. If the answer is not there, say you do not know."</em> Without it, the model happily makes things up.</li>
+      <li><strong>Citations</strong> -- showing which file (and which snippet) each answer drew from. Without citations RAG loses half its value -- you cannot verify the source.</li>
+    </ul>
+
+    <h2>4) Our approach: a RAG smart feature inside your app</h2>
+    <p>Unlike a throwaway demo, we build RAG <strong>as part of the app you already have</strong>, reusing everything from earlier seminars:</p>
+    <ul>
+      <li><strong>The vector DB</strong> (Qdrant) joins the app's Docker network, reachable by the backend by service name -- <strong>not</strong> exposed to the internet.</li>
+      <li><strong>The abstraction layer</strong> from seminar 6 gets one new method: <code>embed()</code>. Both embeddings and chat go through it, so RAG never touches the OpenAI SDK directly -- and could later be pointed at local models (seminar 7).</li>
+      <li><strong>The UI is your app's own frontend.</strong> The answer appears at <code>https://&lt;surname&gt;.aibr.cz</code> -- a text answer with a "Sources" list, or a chatbot whose replies carry sources.</li>
+    </ul>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s9-flow">Copy</button>
+      </div>
+      <pre><code id="s9-flow">Ingestion (once, at startup / after adding a file):
+  docs/ ──► parse (PDF, txt, md) ──► chunk (+overlap) ──► embed ──► Qdrant
+
+Query (every question):
+  question ──► embed ──► Qdrant top-k ──► prompt (system + snippets + question)
+           ──► LLM chat ──► answer + citations, shown in your app</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>No new subdomain.</strong> The local-LLM seminar needed <code>llm.&lt;surname&gt;.aibr.cz</code>
+        because Open WebUI was a <em>separate</em> site. RAG has no separate UI -- the results live inside your
+        app, so it needs no subdomain of its own. (If you ever wanted a standalone RAG chat, you would give it
+        something like <code>rag.&lt;surname&gt;.aibr.cz</code>; we do not, on purpose.)
+      </p>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Embeddings and chat both run through the OpenAI API here -- the path of least resistance. For a fully
+        local RAG (sensitive data), you could later swap in a local embedding model (<code>bge-m3</code>,
+        <code>nomic-embed-text</code>) and the local chat model from seminar 7, changing only the abstraction
+        layer.
+      </p>
+    </div>
+
+    <h2>5) Prepare your documents</h2>
+    <p>On the server in VS Code Remote-SSH, create a <code>docs/</code> folder in your repository and drop your files into it:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s9-mkdocs">Copy</button>
+      </div>
+      <pre><code id="s9-mkdocs">mkdir -p ~/&lt;repo&gt;/docs</code></pre>
+    </div>
+    <p>
+      Open <code>~/&lt;repo&gt;/docs</code> in the VS Code Explorer and drag your PDF / <code>.txt</code> /
+      <code>.md</code> files in from your local disk. Good first content: your own study notes, a manual you work
+      with, contracts or reports -- anything where you know what you would ask and can easily check the answer.
+      Keep it to <strong>2--5 files</strong> for the first run.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <div>
+        <p>
+          <strong>Scanned PDFs.</strong> If a PDF is just an image (a scan with no OCR), the parser gets no text
+          out of it. Test by trying to <strong>select and copy</strong> text in a PDF viewer -- if you cannot, it
+          is a scan: run it through OCR (e.g. <code>ocrmypdf</code>) or leave it out of the first iteration.
+        </p>
+        <p>
+          We deliberately handle <strong>only PDF and plaintext</strong> (<code>.txt</code>, <code>.md</code>).
+          Word, Excel, and HTML would complicate parsing -- leave them for a later iteration.
+        </p>
+      </div>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Keep the documents out of Git.</strong> They may be large or sensitive. The prompt below adds
+        <code>docs/</code> to <code>.gitignore</code> (keeping a <code>.gitkeep</code>), so your files live only
+        on the server, never in the repo.
+      </p>
+    </div>
+
+    <h2>6) Add Qdrant and an embeddings method to the abstraction layer</h2>
+    <p>Start Claude Code in your repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s9-claude-repo">Copy</button>
+      </div>
+      <pre><code id="s9-claude-repo">cd ~/&lt;repo&gt;
+claude</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s9-prompt-foundation">Copy</button>
+      </div>
+      <pre><code id="s9-prompt-foundation">Add a Qdrant vector database to this app and extend the LLM abstraction layer
+with embeddings. Do NOT build the RAG feature yet -- just the foundation.
+
+Check qdrant.tech/documentation and
+platform.openai.com/docs/guides/embeddings for current usage; versions and APIs
+drift, so verify them.
+
+1. docker-compose.yml: add a `qdrant` service (image qdrant/qdrant), on the same
+   Docker network as the backend so the backend reaches it by service name. Do
+   NOT publish ports 6333/6334 to the host -- internal only. Persist its data in a
+   named volume mounted at /qdrant/storage, and restart: always.
+
+2. Bind-mount ./docs into the backend container read-only (e.g. /app/docs:ro).
+   Create the docs/ folder with a .gitkeep, and add docs/ (except .gitkeep) to
+   .gitignore -- the documents must never be committed.
+
+3. Extend the existing LLM abstraction layer (from seminar 6) with an embed()
+   method that returns an embedding vector for a given text, going through the
+   same provider config -- the rest of the app must NOT call the OpenAI SDK
+   directly. Read the model from the env: EMBEDDING_MODEL=text-embedding-3-small.
+
+4. Add to .env.example (with comments) and set in the server .env:
+   EMBEDDING_MODEL=text-embedding-3-small
+   QDRANT_URL=http://qdrant:6333
+   RAG_TOP_K=5
+   OPENAI_API_KEY and LLM_MODEL already exist from seminar 6 -- reuse them.
+
+5. Add unit tests that MOCK the provider (no real API calls) for embed(). Keep
+   every existing test green.
+
+Follow CLAUDE.md (test-driven, lint clean). Update backend/CLAUDE.md with the
+Qdrant service and the new embed() method. Do not start containers yet -- I will
+review the compose changes first. Then commit and push.</code></pre>
+    </div>
+    <p>Read the <code>docker-compose.yml</code> diff -- confirm Qdrant is internal-only and the docs bind-mount is read-only.</p>
+
+    <h2>7) Index the documents and build the RAG endpoint</h2>
+    <p>Now the core: parse and embed the docs into Qdrant, and add the backend endpoint that answers a question over them. In the same Claude Code session:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s9-prompt-rag">Copy</button>
+      </div>
+      <pre><code id="s9-prompt-rag">Build the backend RAG capability over the documents in docs/.
+
+INGESTION (a module the backend runs at startup, and can re-run on demand):
+- Walk docs/, parse each file: PDF via a well-maintained, permissively licensed
+  library (prefer pypdf -- BSD; avoid PyMuPDF, which is AGPL); read .txt/.md
+  directly.
+- Split text into chunks of ~600 tokens with ~100 tokens overlap.
+- Embed each chunk via the abstraction layer's embed() method and upsert into a
+  Qdrant collection with metadata: file name, chunk index, and the original chunk
+  text.
+- Store a content hash per file; if the collection already has a file with the
+  same hash, skip it -- do not pay to re-embed unchanged files on restart.
+- Log how many files, chunks, and embeddings were processed.
+
+QUERY (a backend endpoint, e.g. POST /api/ask):
+- Input: a question (and, for a chat feature, the recent turns).
+- Embed the question, retrieve top-RAG_TOP_K nearest chunks from Qdrant, and
+  build the prompt: the system instruction + the retrieved snippets (with their
+  source file names) + the question. Call the LLM through the abstraction layer.
+- Return { answer, sources: [{ file, snippet }] } so the frontend can cite.
+- Keep the RAG system prompt in an editable file (e.g.
+  backend/prompts/rag_system.md) so I can tune it WITHOUT rebuilding the image.
+  Default: answer only from the provided snippets; if the answer is not in them,
+  say so plainly instead of guessing.
+
+Add backend tests that mock the provider and Qdrant. Follow CLAUDE.md
+(test-driven, lint clean). Update backend/CLAUDE.md (how to add a document and
+reindex, where the system prompt lives). Then commit and push.</code></pre>
+    </div>
+    <p>Bring up Qdrant and watch ingestion in the logs:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s9-logs">Copy</button>
+      </div>
+      <pre><code id="s9-logs">docker compose up -d --build
+docker compose logs -f backend   # look for: N files, M chunks, K embeddings</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        A few files index in seconds; a big collection takes minutes. Zero chunks from a PDF almost always means
+        a scanned image with no text (see section 5).
+      </p>
+    </div>
+
+    <h2>8) Wire the RAG smart feature into the frontend, and redeploy</h2>
+    <p>Finally, surface it in the app. Pick the shape that matches your project -- a <strong>single-question text field</strong> that shows an answer, or a <strong>chatbot</strong>:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s9-prompt-frontend">Copy</button>
+      </div>
+      <pre><code id="s9-prompt-frontend">Add the RAG feature to the frontend and connect it to POST /api/ask. Match the
+app's existing style and navigation.
+
+Choose the shape based on my project-brief.md smart feature:
+- If it is a one-shot answer: a page/section with a question input and a button;
+  show the answer, and below it a "Sources" list (file name + snippet) from the
+  response. Handle loading and error states.
+- If it is a chatbot: a chat panel where each of my messages gets an answer, and
+  each answer shows its sources. Keep a short history and pass recent turns to
+  /api/ask.
+
+If my brief already defined a document-Q&amp;A smart feature (seminar 6 left it as a
+placeholder or a plain LLM call), replace that placeholder with this RAG-backed
+version rather than adding a second feature.
+
+Then redeploy so it is live: docker compose up -d --build. Verify at
+https://&lt;surname&gt;.aibr.cz that I can ask a question and get an answer WITH
+sources. Follow CLAUDE.md (test-driven, lint clean). Update ~/CLAUDE.md
+"Deployed applications" with the RAG feature, the Qdrant service, and where docs/
+lives. Then commit and push.</code></pre>
+    </div>
+    <p>
+      Open <code>https://&lt;surname&gt;.aibr.cz</code>, go to the feature, and ask something you know is in your
+      documents. You should get an answer <strong>and</strong> a citation to the right file.
+    </p>
+
+    <h2>9) Test and tune it</h2>
+    <p>Ask across a few situations and watch the sources:</p>
+    <ul>
+      <li><strong>A question whose answer you know is in the docs.</strong> Check that the answer is right and the citation points to the correct file -- this is the basic "is retrieval working" test.</li>
+      <li><strong>A question whose answer is <em>not</em> in the docs.</strong> A well-tuned model says <em>"that is not in the provided material."</em> If it invents an answer instead, tighten the system prompt in <code>backend/prompts/rag_system.md</code> (e.g. add <em>"Never guess. If the answer is not literally in the snippets, say you do not know."</em>) and restart the backend.</li>
+      <li><strong>The same question two ways</strong> ("what is X" vs "explain X"). Similar chunks should come back; if not, embedding or retrieval has a problem.</li>
+      <li><strong>English and Czech questions</strong> (if you have such docs). <code>text-embedding-3-small</code> is multilingual and should link them.</li>
+      <li><strong>Add another PDF</strong> -- drop it in <code>docs/</code>, <code>docker compose restart backend</code> (or ask Claude Code), and watch the log for how many chunks it produced.</li>
+    </ul>
+    <p>When answers disappoint:</p>
+    <ul>
+      <li>Check the ingestion log -- did the file parse, and how many chunks? Zero chunks = the parser got no text (usually a scan without OCR).</li>
+      <li>Adjust chunking (bigger/smaller chunks and overlap) and compare citation quality. Structured docs (chapters, sections) like splitting on sections; free text is fine with a fixed length.</li>
+      <li>Raise <code>RAG_TOP_K</code> from 5 to 8--10 if the model gets too little context; lower it if it starts "hallucinating from too many sources."</li>
+      <li>Look at the citations: if they are right, retrieval works and the problem is generation; if they are wrong, the problem is retrieval (embedding model, chunks, overlap).</li>
+    </ul>
+
+    <h2>10) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>Qdrant runs in Docker on the app's network (internal only) with persisted storage; the local LLM from seminar 7 is confirmed stopped.</li>
+      <li>Your documents in <code>docs/</code> are chunked and embedded into Qdrant, with unchanged files skipped on restart; <code>docs/</code> is gitignored.</li>
+      <li>The LLM abstraction layer has an <code>embed()</code> method with tests that mock the provider.</li>
+      <li>A RAG smart feature is live at <code>https://&lt;surname&gt;.aibr.cz</code> -- ask a question, get an answer <strong>with sources</strong> (text answer or chatbot).</li>
+      <li>The RAG system prompt lives in an editable file you can tune without a rebuild.</li>
+      <li><code>~/CLAUDE.md</code> and <code>backend/CLAUDE.md</code> record the RAG stack, how to add a document and reindex, and where the system prompt lives.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        You have given your app a memory of your own documents -- private, cited, and behind the same
+        abstraction layer as everything else.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

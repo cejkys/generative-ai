@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 3 — Your development server, driven by Claude Code</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 3</span>
+      <h1 class="unit__title">Your development server, driven by Claude Code</h1>
+      <p class="unit__lede">
+        Connect to your own VPS from VS Code, install Claude Code, and use it to set the server up —
+        ending with your project on the server, your brief in place, and your first commit pushed.
+      </p>
+    </header>
+
+    <p>
+      This seminar turns an empty <strong>virtual private server</strong> (VPS — your own Linux machine
+      in a datacenter) into an AI-managed development environment. You connect to it from VS Code, install
+      <strong>Claude Code</strong> (Anthropic's terminal coding agent), and use it to configure the server.
+      By the end your project repository is on the server, your <code>project-brief.md</code> from seminar 2
+      is in it, and you have pushed your first commit.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_1.html" target="_blank" rel="noopener noreferrer">Seminar 1</a> and <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">Seminar 2</a> finished. In particular: the <strong>Remote - SSH</strong> VS Code extension installed, and your <strong>public SSH key</strong> already pasted into the shared course spreadsheet (seminar 1, step 6d).</li>
+          <li>A <strong>VPS assigned to you.</strong> Once your public key was in the spreadsheet, the administrator created your server. Its <strong>IP address</strong> and your <strong><code>&lt;surname&gt;.aibr.cz</code> subdomain</strong> are filled in on your row of the same <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.</li>
+          <li>Your <strong><code>project-brief.md</code></strong> from seminar 2, saved on your computer.</li>
+          <li>A <strong>Claude account</strong> with Claude Code access — a Pro/Max subscription or Anthropic API credits. The free Claude.ai plan does not include Claude Code.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li><strong>VS Code connected to your server</strong> over Remote-SSH.</li>
+      <li>The system updated and <strong>Claude Code installed and authenticated</strong> on the server.</li>
+      <li>A <strong>server-admin <code>CLAUDE.md</code></strong> in your home directory that makes Claude Code an autonomous root administrator of the machine.</li>
+      <li><strong>Node.js, Python, Git, and Docker</strong> installed on the server by the agent.</li>
+      <li>Your <strong>GitHub repository cloned</strong> to the server with <strong><code>project-brief.md</code></strong> committed.</li>
+      <li>A <strong>development <code>CLAUDE.md</code></strong> in the repository that steers test-driven, linted development of your app.</li>
+      <li>Your <strong>first commit pushed</strong> to GitHub.</li>
+    </ul>
+
+    <h2>1) What you are building on</h2>
+    <p>
+      Each of you gets a dedicated VPS running <strong>Ubuntu 24.04 LTS</strong>. Over the coming seminars
+      it will grow into a real deployment: a <strong>frontend + backend web app</strong> talking to
+      third-party APIs, a <strong>database</strong>, an <strong>n8n</strong> automation workflow, a
+      <strong>RAG</strong> service and an <strong>MCP</strong> server — every piece a <strong>Docker
+      container</strong> on a shared <strong>Traefik</strong> network, reachable over HTTPS at your
+      <code>&lt;surname&gt;.aibr.cz</code> subdomain.
+    </p>
+    <p>
+      In this seminar nothing is built yet. You prepare the ground: connect, install tooling, and get your
+      project skeleton onto the server.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        We work directly on the server as the <strong>root</strong> user. That is deliberately simplified
+        for the course — on a real production server you would create an unprivileged user, disable root
+        login, and deploy through CI/CD rather than editing on the box. Here it keeps the focus on learning.
+      </p>
+    </div>
+
+    <h2>2) Connect to the server from VS Code</h2>
+    <p>
+      We edit and run everything on the server through VS Code's <strong>Remote - SSH</strong>, so your
+      VS Code windows, terminal, and files all live on the VPS.
+    </p>
+    <ol>
+      <li>Find your server's <strong>IP address</strong> on your row of the <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.</li>
+      <li>In VS Code press <code>F1</code> (or <code>Ctrl+Shift+P</code> / <code>Cmd+Shift+P</code>) and run <strong>Remote-SSH: Connect to Host…</strong>.</li>
+      <li>Choose <strong>+ Add New SSH Host…</strong> and enter <code>ssh root@&lt;IP_ADDRESS&gt;</code>, then pick your user SSH config file (<code>~/.ssh/config</code>) when asked.</li>
+      <li>Run <strong>Remote-SSH: Connect to Host…</strong> again and select the host you just added. A new VS Code window opens and installs its server component on the VPS the first time (a few seconds). Choose <strong>Linux</strong> if asked about the platform.</li>
+    </ol>
+    <p>
+      You log in with the SSH key you created in seminar 1 — the administrator authorised it when they
+      created your server, so no password is needed.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Prefer a plain terminal? The same connection is just <code>ssh root@&lt;IP_ADDRESS&gt;</code> in
+        your local terminal or PowerShell. We use VS Code Remote-SSH because it also lets you edit files and
+        drag-and-drop from your computer to the server.
+      </p>
+    </div>
+
+    <p>
+      Once connected, open a terminal on the server with <strong>Terminal → New Terminal</strong>, and open
+      your home folder with <strong>File → Open Folder…</strong> → <code>/root</code>. Verify you are really
+      on the server:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-verify-server">Copy</button>
+      </div>
+      <pre><code id="s3-verify-server">whoami      # -&gt; root
+hostname    # -&gt; your subdomain</code></pre>
+    </div>
+
+    <h2>3) Update the system</h2>
+    <p>Bring the base system up to date. As root there is no <code>sudo</code>:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-update">Copy</button>
+      </div>
+      <pre><code id="s3-update">apt update &amp;&amp; apt upgrade -y</code></pre>
+    </div>
+
+    <h2>4) Install Claude Code</h2>
+    <p>
+      <strong>Claude Code</strong> is Anthropic's coding agent that runs in the terminal: you describe a
+      task in natural language and it reads files, runs commands, and edits code on the server — asking
+      permission before anything risky. We install it with the official native installer (no Node.js
+      required, which is convenient because Node is not installed yet):
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-install-cc">Copy</button>
+      </div>
+      <pre><code id="s3-install-cc">curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+    </div>
+    <p>Reload your shell so the <code>claude</code> command is on your <code>PATH</code>, then check it:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-verify-cc">Copy</button>
+      </div>
+      <pre><code id="s3-verify-cc">exec bash
+claude --version</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If you already have Node.js somewhere, <code>npm install -g @anthropic-ai/claude-code</code> works
+        too. On this fresh server the native installer is the simpler path.
+      </p>
+    </div>
+
+    <h3>Authenticate</h3>
+    <p>Start Claude Code and log in:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-claude-auth">Copy</button>
+      </div>
+      <pre><code id="s3-claude-auth">claude</code></pre>
+    </div>
+    <p>
+      On first run it prompts you to authenticate. Choose your login method (Claude subscription or API key)
+      and follow the on-screen instructions — it prints a URL you open in your local browser to authorise
+      the server, then paste the code back. You can re-run authentication any time with the
+      <code>/login</code> command inside Claude Code.
+    </p>
+
+    <h2>5) A short manual: how to drive Claude Code</h2>
+    <p>
+      Claude Code is an interactive prompt. You type what you want in plain English; it proposes actions and
+      waits for your approval. A few things to know before you point it at your server.
+    </p>
+
+    <h3>Starting and stopping</h3>
+    <ul>
+      <li><code>claude</code> — start it <strong>in the folder you want it to work in</strong>; it reads that folder (and its parents) for context.</li>
+      <li><code>claude -c</code> — continue the most recent session; <code>claude -r</code> — pick an earlier session from a list.</li>
+      <li><code>Esc</code> — interrupt Claude while it is thinking or running, without quitting.</li>
+      <li><code>Ctrl+D</code>, or <code>/exit</code> — quit.</li>
+    </ul>
+
+    <h3>Everyday slash commands</h3>
+    <p>Type <code>/</code> to see the list.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>/help</code></td><td>List commands and shortcuts.</td></tr>
+          <tr><td><code>/login</code></td><td>Switch account or re-authenticate.</td></tr>
+          <tr><td><code>/model</code></td><td>Switch the Claude model.</td></tr>
+          <tr><td><code>/clear</code></td><td>Clear the conversation and free up context.</td></tr>
+          <tr><td><code>/context</code></td><td>Show what is filling the context window.</td></tr>
+          <tr><td><code>/init</code></td><td>Scan the current project and generate a starter <code>CLAUDE.md</code>.</td></tr>
+          <tr><td><code>/config</code></td><td>Open settings (theme, permissions, auto-update channel, etc.).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Permission modes</h3>
+    <p>Press <code>Shift+Tab</code> to cycle between them (the status bar shows the current one):</p>
+    <ul>
+      <li><strong>Manual</strong> (default) — Claude reads freely but asks before every file edit or command. Safest; use it while you are learning what it does.</li>
+      <li><strong>Accept edits</strong> — it applies file edits without asking (still asks before shell commands).</li>
+      <li><strong>Plan</strong> — it only researches and proposes a plan, changing nothing until you approve. Good for big or risky tasks.</li>
+    </ul>
+
+    <h3>Approving actions</h3>
+    <ul>
+      <li>When Claude wants to edit a file or run a command, it shows the diff or the command and offers <strong>Yes</strong> (allow once), <strong>Yes, and don't ask again</strong> (allow similar actions), or <strong>No</strong> (reject — then tell it why).</li>
+      <li>Read what it is about to run before approving — especially anything that deletes files or restarts services.</li>
+    </ul>
+
+    <h3>Giving it good context</h3>
+    <ul>
+      <li>Reference a file with <code>@</code>, e.g. <code>@project-brief.md</code>, to pull it into the conversation.</li>
+      <li><strong><code>CLAUDE.md</code></strong> is a plain Markdown file Claude Code loads automatically from the folder you start in (and its parent folders). It is the agent's standing instructions and memory — what the machine is, how the project is built, what rules to follow. You will create two of them below: one for administering the server, one for developing the app.</li>
+    </ul>
+
+    <h2>6) Create a server-admin <code>CLAUDE.md</code></h2>
+    <p>
+      First give the agent a brief that makes it a competent, autonomous administrator of <em>this</em>
+      server, aware of its own hardware and the architecture it will eventually run.
+    </p>
+    <p>Run Claude Code in your home directory:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-claude-home">Copy</button>
+      </div>
+      <pre><code id="s3-claude-home">cd ~
+claude</code></pre>
+    </div>
+    <p>Paste this prompt. It tells the agent to inspect the machine and write the file itself:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s3-admin-prompt">Copy</button>
+      </div>
+      <pre><code id="s3-admin-prompt">You are the administrator of this Ubuntu virtual private server. Create a file
+named CLAUDE.md in the current directory (my home directory) that will be your
+standing context every time I run you here.
+
+First, inspect the machine and record the real values -- do not guess:
+- OS and version:            cat /etc/os-release ; uname -a
+- CPU (model and cores):     lscpu ; nproc
+- Memory:                    free -h
+- Disk:                      df -h /
+- Hostname and public IP:    hostnamectl ; hostname -I
+
+Then write CLAUDE.md with these sections:
+
+## Role
+You are an autonomous root administrator of this development server. You may
+install packages, configure services, and manage Docker without asking for
+each routine step -- but you STOP and ask before anything destructive or
+irreversible (deleting data, wiping volumes, restarting or removing running
+services, changing firewall or SSH access).
+
+## Hardware and system
+(fill in the real values you detected above)
+
+## What this server is for
+A development and deployment box. Over time it will run a web application as a
+set of Docker containers on a shared Traefik network:
+- frontend + backend app calling various third-party APIs
+- a database
+- an n8n workflow that interacts with the app
+- a RAG service and an MCP server
+All services sit behind Traefik (reverse proxy, automatic HTTPS via Let's
+Encrypt) and are reachable at &lt;surname&gt;.aibr.cz. Use `docker compose` (not the
+old `docker-compose`). Prefer official apt repositories over snap.
+
+## Installed tools
+(start empty; append here whenever you install something new, with versions)
+
+## Deployed applications
+(start empty; append name, path, subdomain, and ports when something is deployed)
+
+## Working rules
+1. Explain what you are doing and why -- I am learning.
+2. Ask before destructive or irreversible operations.
+3. After installing a tool or deploying an app, update the relevant section here.
+4. Never print the contents of .env or other secret files.
+5. Back up a config file before editing it, and verify services still run
+   afterwards (docker ps, curl, logs).
+6. When something breaks, check logs first (docker logs, journalctl) before
+   proposing a fix.
+
+Keep it concise. After writing the file, show me the result.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        This <code>CLAUDE.md</code> is living documentation. Because the agent updates it after every
+        install or deployment, it stays an accurate description of your server — and Claude Code reloads it
+        automatically each time you start in this folder.
+      </p>
+    </div>
+
+    <h2>7) Install the toolchain with the agent</h2>
+    <p>Now use the same session to install everything the project will need. Paste this prompt:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s3-toolchain-prompt">Copy</button>
+      </div>
+      <pre><code id="s3-toolchain-prompt">Install the core development toolchain on this server, checking whether each is
+already present first. Prefer official apt repositories over snap. After each
+one, verify it and update the "Installed tools" section of ~/CLAUDE.md with the
+version.
+
+1. Git -- install if missing (git --version).
+2. Node.js -- the current LTS, with npm (node -v, npm -v). Use a method that
+   gives a recent LTS, not the old default apt package.
+3. Python 3 -- with pip and venv support (python3 --version, pip3 --version).
+4. Docker -- install Docker Engine and the Docker Compose plugin from Docker's
+   official repository (NOT snap). Enable the service so it starts on boot
+   (systemctl enable docker). Verify with `docker --version` and
+   `docker compose version`.
+
+Report a short summary of what was installed and each version. Do not start any
+containers yet.</code></pre>
+    </div>
+    <p>Let it work through the steps, approving each action. When it finishes, sanity-check yourself:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-verify-tools">Copy</button>
+      </div>
+      <pre><code id="s3-verify-tools">git --version
+node -v &amp;&amp; npm -v
+python3 --version
+docker --version &amp;&amp; docker compose version</code></pre>
+    </div>
+
+    <h2>8) Create an SSH key on the server for GitHub</h2>
+    <p>
+      The server needs its own key to push to and pull from GitHub. This is the same procedure as seminar 1,
+      now on Linux:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-ssh-keygen">Copy</button>
+      </div>
+      <pre><code id="s3-ssh-keygen"># generate a key; use your GitHub account email
+ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519
+
+# start the agent and load the key for this session
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519</code></pre>
+    </div>
+    <p>Print the <strong>public</strong> key and copy the whole line:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-ssh-cat">Copy</button>
+      </div>
+      <pre><code id="s3-ssh-cat">cat ~/.ssh/id_ed25519.pub</code></pre>
+    </div>
+    <p>
+      On GitHub go to <strong>Settings → SSH and GPG keys → New SSH key</strong>, paste it, and save. Then
+      verify:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-ssh-test">Copy</button>
+      </div>
+      <pre><code id="s3-ssh-test">ssh -T git@github.com</code></pre>
+    </div>
+    <p>You should see a <em>"Hi &lt;username&gt;! You've successfully authenticated…"</em> message.</p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        This is the server's own key — separate from the one on your laptop. On a real project you would not
+        keep a push-capable key on a server; deployment would run through CI/CD. We clone directly here so
+        you can develop on the box during the course.
+      </p>
+    </div>
+
+    <h2>9) Create the repository and clone it</h2>
+    <ol>
+      <li>On GitHub, create a new <strong>empty</strong> repository for your app: <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">github.com/new</a>. Give it a name; do not add a README, <code>.gitignore</code>, or licence (keep it empty so the clone is clean).</li>
+      <li>On the server, clone it into your home directory and move into it:</li>
+    </ol>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-clone">Copy</button>
+      </div>
+      <pre><code id="s3-clone">cd ~
+git clone git@github.com:&lt;username&gt;/&lt;repo&gt;.git
+cd &lt;repo&gt;</code></pre>
+    </div>
+    <p>Set your Git identity on the server (used on every commit here):</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-git-identity">Copy</button>
+      </div>
+      <pre><code id="s3-git-identity">git config --global user.name "Your Name"
+git config --global user.email "you@example.com"</code></pre>
+    </div>
+
+    <h3>Add your <code>project-brief.md</code></h3>
+    <p>
+      Bring the brief from seminar 2 into the repository. With VS Code connected over Remote-SSH, the
+      easiest way is to <strong>drag <code>project-brief.md</code> from your computer into the repository
+      folder</strong> in the VS Code Explorer. Alternatively, create the file on the server and paste its
+      contents:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-open-brief">Copy</button>
+      </div>
+      <pre><code id="s3-open-brief">code project-brief.md   # opens an empty file in VS Code; paste, then save</code></pre>
+    </div>
+    <p>Confirm it is there:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-ls-brief">Copy</button>
+      </div>
+      <pre><code id="s3-ls-brief">ls project-brief.md</code></pre>
+    </div>
+
+    <h2>10) Create the development <code>CLAUDE.md</code></h2>
+    <p>
+      The home-directory <code>CLAUDE.md</code> governs the <em>server</em>. This one governs the
+      <em>project</em> — how the app is built. Start Claude Code inside the repository so it reads and writes
+      the project's own context:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-claude-repo">Copy</button>
+      </div>
+      <pre><code id="s3-claude-repo">claude</code></pre>
+    </div>
+    <p>
+      Paste this prompt. It asks the agent to read your brief and adopt its recommended stack, then write a
+      <code>CLAUDE.md</code> of engineering best practices:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s3-dev-prompt">Copy</button>
+      </div>
+      <pre><code id="s3-dev-prompt">Read @project-brief.md carefully -- it describes this application: its purpose,
+users, features, the recommended tech stack, and the intended solution.
+
+Create a CLAUDE.md in this repository (the project root) that will be your
+standing instructions whenever we develop this app. Base every choice on the
+brief; where the brief is silent, pick sensible, widely-used defaults and mark
+them as assumptions. Include:
+
+## Project
+A one-paragraph summary of what we are building and for whom, distilled from the
+brief.
+
+## Tech stack
+The concrete frontend and backend stack, database, and key libraries the brief
+recommends. State exact tools (framework, language, package manager, test
+runner, linter/formatter).
+
+## Repository structure
+Plan a clean layout: a frontend/ app and a backend/ app, each self-contained.
+Describe where code, tests, and config live.
+
+## How we work (engineering rules)
+1. Test-driven: write or update a failing test first, then the code to pass it.
+   Keep tests fast and close to the code.
+2. Every change keeps the linter and formatter clean and the type checker (if
+   any) green before it is committed.
+3. Small, focused commits with clear messages (Conventional Commits style:
+   feat:, fix:, chore:, test:, docs:).
+4. Never commit secrets. Keep a .env.example with empty values and .env in
+   .gitignore.
+5. Prefer readable, conventional code over clever code; match existing patterns.
+6. Explain non-obvious decisions in the commit or in comments -- I am learning.
+
+## Commands
+The exact commands to install, run in dev, test, and lint each app (fill these
+in as the stack is set up).
+
+## Definition of done
+A change is done when: tests pass, lint/format/type-check are clean, the app
+runs, and CLAUDE.md is updated if the workflow changed.
+
+Keep it concise and practical. After writing the file, show it to me.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Claude Code now has two layers of context on this server: <code>~/CLAUDE.md</code> for administering
+        the machine, and <code>~/&lt;repo&gt;/CLAUDE.md</code> for building the app. When you start Claude
+        inside the repository, the project file is what steers development.
+      </p>
+    </div>
+
+    <h2>11) First commit and push</h2>
+    <p>
+      Commit the brief and both files that belong in the repo, then push. You can ask the agent to do it, or
+      run it yourself:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-commit">Copy</button>
+      </div>
+      <pre><code id="s3-commit">git add project-brief.md CLAUDE.md
+git commit -m "chore: add project brief and development guidelines"
+git push -u origin main</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If <code>git push</code> reports the branch is <code>master</code> rather than <code>main</code>,
+        use that name instead — match whatever <code>git status</code> shows.
+      </p>
+    </div>
+
+    <h2>12) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>VS Code is connected to your server over Remote-SSH and its terminal runs on the VPS.</li>
+      <li><code>claude --version</code> works and you have authenticated.</li>
+      <li><code>~/CLAUDE.md</code> describes the server, its real hardware, and the target architecture.</li>
+      <li><code>git</code>, <code>node</code>/<code>npm</code>, <code>python3</code>, and <code>docker</code> all report a version.</li>
+      <li>Your repository is cloned into your home directory and contains <code>project-brief.md</code>.</li>
+      <li><code>CLAUDE.md</code> with development best practices exists in the repository.</li>
+      <li>Your first commit is pushed to GitHub.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you point Claude Code at this repository and start building the app for real.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>
