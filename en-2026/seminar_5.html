@@ -451,16 +451,44 @@ Update the project CLAUDE.md and ~/CLAUDE.md with the Docker setup. Do not run
 docker compose yet -- just create the files.</code></pre>
     </div>
     <p>
-      Then create the real <code>.env</code> by hand and fill in the values you already know (the app has no
-      AI keys yet -- those arrive in seminar 6):
+      You do not have to understand the <code>.env</code> format yet -- let the agent build the real file for
+      you. In the same Claude Code session, paste this:
     </p>
     <div class="code-block">
       <div class="code-block__header">
-        <span class="code-block__lang">bash</span>
-        <button type="button" class="code-block__copy" data-copy="s5-env-copy">Copy</button>
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-env-prompt">Copy</button>
       </div>
-      <pre><code id="s5-env-copy">cp .env.example .env
-code .env        # fill values; this file is gitignored and never committed</code></pre>
+      <pre><code id="s5-env-prompt">Create the real .env file for this project from .env.example. It must stay
+gitignored and never be committed. Fill it in so the app starts without crashing:
+
+1. For every variable, choose a safe value:
+   - Generate real, strong random values for anything the app itself defines --
+     a session secret, an internal token, a local database password. Use actual
+     random strings, not placeholders like "changeme".
+   - Use sensible local defaults for hosts, ports, URLs and database names, and
+     make them match the service names and ports in docker-compose.yml.
+   - Leave a variable EMPTY only if it is an external credential I must obtain
+     myself (for example a third-party or LLM API key -- we add those in
+     seminar 6). Make sure an empty value is handled gracefully: the app must
+     still boot and run its non-AI features, disabling only the feature that
+     needs that key, never crashing on startup.
+2. If an empty value would crash the app, add a safe default or guard in the code
+   instead, so `docker compose up` always comes up cleanly.
+3. Then print me a short table: for each variable -- what it is for, whether you
+   filled it or left it empty, and for every empty one, EXACTLY where and how I
+   get the real value later (which website, which settings page, what it is
+   called) so I can paste it in.
+
+Do not start any containers yet.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <code>.env</code> holds your app's configuration and secrets. It is listed in
+        <code>.gitignore</code>, so it stays on the server and is never pushed to GitHub. The variables the
+        agent left empty (like an LLM API key) you fill in later -- it just told you where to get each one.
+      </p>
     </div>
 
     <h2>3) Add Traefik and HTTPS</h2>

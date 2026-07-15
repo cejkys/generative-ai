@@ -3,7 +3,7 @@
 This seminar turns an empty virtual private server (VPS -- your own Linux machine in a datacenter) into an AI-managed development environment. You connect to it from VS Code, install **Claude Code** (Anthropic's terminal coding agent), and use it to set the server up. By the end your project repository is on the server, your `project-brief.md` from seminar 2 is in it, and you have pushed your first commit.
 
 > Prerequisites:
-> - [Seminar 1](seminar_1.md) and [Seminar 2](seminar_2.md) finished. In particular: the **Remote - SSH** VS Code extension installed, and your **public SSH key** already pasted into the shared course spreadsheet (seminar 1, step 6d).
+> - [Seminar 1](seminar_1.md) and [Seminar 2](seminar_2.md) finished. In particular: the **Remote - SSH** VS Code extension installed, and your **public SSH key** already pasted into the shared course spreadsheet (seminar 1, step 3d).
 > - A **VPS assigned to you.** Once your public key was in the spreadsheet, the administrator created your server. Its **IP address** and your **`<surname>.aibr.cz` subdomain** are filled in on your row of the same [course spreadsheet](https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw).
 > - Your **`project-brief.md`** from seminar 2, saved on your computer.
 > - A **Claude account** with Claude Code access -- a Pro/Max subscription or Anthropic API credits.
@@ -75,10 +75,11 @@ apt update && apt upgrade -y
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Reload your shell so the `claude` command is on your `PATH`, then check it:
+The installer places the `claude` binary in `~/.local/bin`. That folder is not on your `PATH` by default, so add it **permanently** -- this line makes the `claude` command work in every new shell you open. Then reload your shell and check:
 
 ```bash
-exec bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
 claude --version
 ```
 
@@ -113,9 +114,14 @@ Claude Code is an interactive prompt. You type what you want in plain English; i
 |---|---|
 | `/help` | List commands and shortcuts. |
 | `/login` | Switch account or re-authenticate. |
+| `/logout` | Sign out of your Anthropic account on this machine. |
+| `/status` | Show the current setup: version, account, model, and connectivity. |
 | `/model` | Switch the Claude model. |
 | `/clear` | Clear the conversation and free up context. |
+| `/compact` | Summarise the conversation to free up context while keeping the gist. |
 | `/context` | Show what is filling the context window. |
+| `/permissions` | View and edit the allow / ask / deny rules for tools. |
+| `/btw` | Ask a quick side question without derailing the current task. |
 | `/init` | Scan the current project and generate a starter `CLAUDE.md`. |
 | `/config` | Open settings (theme, permissions, auto-update channel, etc.). |
 
@@ -242,34 +248,40 @@ docker --version && docker compose version
 
 ---
 
-## 8) Create an SSH key on the server for GitHub
+## 8) Give the server your SSH key
 
-The server needs its own key to push to and pull from GitHub. This is the same procedure as seminar 1, now on Linux:
+The server needs to authenticate to GitHub as you when it clones and pushes. Rather than create a second key, copy the **private key you already made in seminar 1** -- the one already registered with GitHub -- from your computer up to the server. You run the copy command **on your own computer** (a local terminal, *not* the server terminal), using your server's IP from the [course spreadsheet](https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw).
+
+First, **on the server**, make sure the `.ssh` folder exists:
 
 ```bash
-# generate a key; use your GitHub account email
-ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519
-
-# start the agent and load the key for this session
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
 ```
 
-Print the **public** key and copy the whole line:
+Then, **from your own computer**, copy the private key up to the server. Use the command for your operating system and replace `<IP_ADDRESS>` with your server's IP.
 
-```bash
-cat ~/.ssh/id_ed25519.pub
+**Windows** -- in PowerShell:
+
+```powershell
+scp "$env:USERPROFILE\.ssh\id_ed25519" root@<IP_ADDRESS>:.ssh/id_ed25519
 ```
 
-On GitHub go to **Settings → SSH and GPG keys → New SSH key**, paste it, and save. Then verify:
+**macOS / Ubuntu** -- in the Terminal:
 
 ```bash
+scp ~/.ssh/id_ed25519 root@<IP_ADDRESS>:.ssh/id_ed25519
+```
+
+Back **on the server**, lock down the key's permissions and test the GitHub connection:
+
+```bash
+chmod 600 ~/.ssh/id_ed25519
 ssh -T git@github.com
 ```
 
-You should see a *"Hi &lt;username&gt;! You've successfully authenticated…"* message.
+You should see a *"Hi &lt;username&gt;! You've successfully authenticated…"* message -- the same key you set up in seminar 1, now working from the server too.
 
-> This is the server's own key -- separate from the one on your laptop. On a real project you would not keep a push-capable key on a server; deployment would run through CI/CD. We clone directly here so you can develop on the box during the course.
+> We reuse your personal key so you can develop directly on the box during the course. On a real project you would **not** copy a private key onto a server -- you would use a dedicated deploy key or a CI/CD pipeline with its own credentials. If your key has a passphrase, load it once per session with `eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519`.
 
 ---
 

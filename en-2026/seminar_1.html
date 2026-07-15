@@ -415,8 +415,8 @@
       <span class="unit__eyebrow">Seminar 1</span>
       <h1 class="unit__title">Setting up the development environment</h1>
       <p class="unit__lede">
-        Get your machine ready for the whole course: a code editor, Git, Node.js, a Git hosting
-        account, and an SSH key wired into both your system and your account.
+        Get your machine ready for the whole course: a code editor, a Git hosting account, and an
+        SSH key wired into both your system and your account.
       </p>
     </header>
 
@@ -426,19 +426,18 @@
     </p>
 
     <ul>
-      <li><strong>VS Code</strong> installed and opening from the terminal.</li>
-      <li><strong>Git</strong> installed and configured with your name and email.</li>
-      <li><strong>Node.js (LTS) + npm</strong>.</li>
-      <li><em>(Optional)</em> <strong>Python 3</strong> — recommended if your project is data-science, scientific, or otherwise technical.</li>
-      <li>A <strong>GitHub</strong> account (or a GitLab / Bitbucket alternative) with an empty test repository.</li>
+      <li><strong>VS Code</strong> installed and opening from the terminal, with the <strong>Remote - SSH</strong> extension.</li>
+      <li>A <strong>GitHub</strong> account (or a GitLab / Bitbucket alternative).</li>
       <li>An <strong>SSH key</strong> loaded automatically at every login, registered with your account, and added to the shared course spreadsheet.</li>
     </ul>
 
     <div class="callout callout--info">
       <span class="callout__icon">i</span>
       <p>
-        You need to be able to test your app in a local browser during development (dev mode).
-        Everything below is the baseline every later seminar assumes.
+        Your computer only needs an editor and an SSH key this term. <strong>Git, Node.js, Python and the
+        rest of the toolchain get installed on your course server</strong> (seminar 3), where the app is built
+        and runs -- you reach it from VS Code over SSH and test it in your local browser. So there is nothing
+        to install locally beyond VS Code.
       </p>
     </div>
 
@@ -521,7 +520,7 @@ sudo apt-get install -y code</code></pre>
     <div class="callout callout--info">
       <span class="callout__icon">i</span>
       <p>
-        Once you have an SSH key set up (section 6) and a server to connect to, you open a remote
+        Once you have an SSH key set up (section 3) and a server to connect to, you open a remote
         session with <code>F1</code> → <strong>Remote-SSH: Connect to Host…</strong>. We use this
         from seminar 7 onward.
       </p>
@@ -532,199 +531,7 @@ sudo apt-get install -y code</code></pre>
       <p><strong>Verify:</strong> <code>code --list-extensions | grep remote-ssh</code> should print <code>ms-vscode-remote.remote-ssh</code>.</p>
     </div>
 
-    <h2>2) Install Git</h2>
-
-    <div class="tabs" data-tabs>
-      <div class="tabs__list" role="tablist" aria-label="Operating system">
-        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
-      </div>
-      <div data-tab-panels>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
-          <p>
-            Install <strong>Git for Windows</strong> to get the <code>git</code> command. On Windows we
-            run the course commands in <strong>PowerShell</strong> — it has a built-in OpenSSH client and
-            works with everything we install — not Git Bash or CMD.
-          </p>
-          <ul>
-            <li>Download and install from <a href="https://git-scm.com/download/win" target="_blank" rel="noopener noreferrer">git-scm.com/download/win</a>. Keep the default options.</li>
-            <li>Open <strong>PowerShell</strong> from the Start menu (search for "PowerShell").</li>
-            <li>Some tools we install run PowerShell scripts, which are blocked by default. Open <strong>PowerShell as Administrator</strong> (right-click → <strong>Run as administrator</strong>) and allow local scripts once:</li>
-          </ul>
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">powershell</span>
-              <button type="button" class="code-block__copy" data-copy="s1-git-execpolicy">Copy</button>
-            </div>
-            <pre><code id="s1-git-execpolicy">Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code></pre>
-          </div>
-          <div class="callout callout--info">
-            <span class="callout__icon">i</span>
-            <p>
-              <code>RemoteSigned</code> lets scripts you write locally run, while still blocking unsigned
-              scripts downloaded from the internet. <code>-Scope CurrentUser</code> keeps the change to your
-              account only.
-            </p>
-          </div>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
-          <p>Git is usually preinstalled. Trigger the Command Line Tools install if it is missing:</p>
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">bash</span>
-              <button type="button" class="code-block__copy" data-copy="s1-git-xcode">Copy</button>
-            </div>
-            <pre><code id="s1-git-xcode">xcode-select --install</code></pre>
-          </div>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">bash</span>
-              <button type="button" class="code-block__copy" data-copy="s1-git-apt">Copy</button>
-            </div>
-            <pre><code id="s1-git-apt">sudo apt-get update
-sudo apt-get install -y git</code></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="callout callout--success">
-      <span class="callout__icon">&#10003;</span>
-      <p><strong>Verify (any OS):</strong> <code>git --version</code>.</p>
-    </div>
-
-    <p>Then set your identity once (used on every commit):</p>
-    <div class="code-block">
-      <div class="code-block__header">
-        <span class="code-block__lang">bash</span>
-        <button type="button" class="code-block__copy" data-copy="s1-git-identity">Copy</button>
-      </div>
-      <pre><code id="s1-git-identity">git config --global user.name "Your Name"
-git config --global user.email "you@example.com"</code></pre>
-    </div>
-
-    <h2>3) Install Node.js and npm</h2>
-    <p>
-      Install the <strong>LTS</strong> (Long-Term Support) release of Node.js. The installer bundles
-      <strong>npm</strong> (Node's package manager), so you get both the <code>node</code> and
-      <code>npm</code> commands at once.
-    </p>
-
-    <div class="tabs" data-tabs>
-      <div class="tabs__list" role="tablist" aria-label="Operating system">
-        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
-      </div>
-      <div data-tab-panels>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
-          <ul>
-            <li>Download the <strong>LTS</strong> Windows Installer (<code>.msi</code>) from <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">nodejs.org/en/download</a> and run it, keeping the defaults (npm is included).</li>
-            <li>Alternatively, in PowerShell:</li>
-          </ul>
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">powershell</span>
-              <button type="button" class="code-block__copy" data-copy="s1-node-win">Copy</button>
-            </div>
-            <pre><code id="s1-node-win">winget install OpenJS.NodeJS.LTS</code></pre>
-          </div>
-          <div class="callout callout--info">
-            <span class="callout__icon">i</span>
-            <p>Open a <strong>new</strong> PowerShell window afterwards so the updated PATH takes effect.</p>
-          </div>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
-          <ul>
-            <li>Download the <strong>LTS</strong> macOS Installer (<code>.pkg</code>) from <a href="https://nodejs.org/en/download" target="_blank" rel="noopener noreferrer">nodejs.org/en/download</a> and run it (npm is included).</li>
-            <li>If you use Homebrew, this works too:</li>
-          </ul>
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">bash</span>
-              <button type="button" class="code-block__copy" data-copy="s1-node-mac">Copy</button>
-            </div>
-            <pre><code id="s1-node-mac">brew install node</code></pre>
-          </div>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
-          <p>Install the current LTS from the official NodeSource repository (gives a recent Node, unlike the default apt package):</p>
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">bash</span>
-              <button type="button" class="code-block__copy" data-copy="s1-node-ubuntu">Copy</button>
-            </div>
-            <pre><code id="s1-node-ubuntu">curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
-sudo apt-get install -y nodejs</code></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="callout callout--success">
-      <span class="callout__icon">&#10003;</span>
-      <p><strong>Verify (any OS):</strong> <code>node -v &amp;&amp; npm -v</code>.</p>
-    </div>
-
-    <h2>4) (Optional) Install Python</h2>
-    <p>
-      Install Python only if your project is <strong>data-science, scientific, or otherwise
-      technical/ML</strong> — data analysis, Jupyter notebooks, libraries like pandas or scikit-learn,
-      or a Python backend (FastAPI, Flask). For a plain Node.js web app you can skip this section.
-    </p>
-
-    <div class="tabs" data-tabs>
-      <div class="tabs__list" role="tablist" aria-label="Operating system">
-        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
-        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
-      </div>
-      <div data-tab-panels>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
-          <ul>
-            <li>Download the latest stable release from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">python.org/downloads</a> and run the installer.</li>
-            <li><strong>Check "Add python.exe to PATH"</strong> on the first installer screen before clicking Install.</li>
-            <li>Alternatively, in PowerShell run <code>winget search Python.Python</code> to find the newest version, then install it, e.g. <code>winget install Python.Python.3.13</code>.</li>
-          </ul>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
-          <ul>
-            <li>Download the macOS installer from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer">python.org/downloads</a> and run it.</li>
-            <li>If you use Homebrew, <code>brew install python</code> works too.</li>
-          </ul>
-        </div>
-        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
-          <div class="code-block">
-            <div class="code-block__header">
-              <span class="code-block__lang">bash</span>
-              <button type="button" class="code-block__copy" data-copy="s1-py-apt">Copy</button>
-            </div>
-            <pre><code id="s1-py-apt">sudo apt-get update
-sudo apt-get install -y python3 python3-pip python3-venv</code></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="callout callout--success">
-      <span class="callout__icon">&#10003;</span>
-      <p><strong>Verify:</strong> <code>python3 --version</code> and <code>pip3 --version</code> (on Windows: <code>python --version</code> and <code>pip --version</code>).</p>
-    </div>
-
-    <div class="callout callout--info">
-      <span class="callout__icon">i</span>
-      <p>
-        <strong>Tip:</strong> keep each project's packages isolated in a virtual environment. In the
-        project folder run <code>python3 -m venv .venv</code>, then activate it with
-        <code>source .venv/bin/activate</code> (macOS / Ubuntu) or
-        <code>.venv\Scripts\Activate.ps1</code> (PowerShell).
-      </p>
-    </div>
-
-    <h2>5) Create a Git hosting account</h2>
+    <h2>2) Create a Git hosting account</h2>
     <p>
       You need a place to host your repositories. We use <strong>GitHub</strong> in the course; the
       alternatives work the same way for Git purposes.
@@ -771,31 +578,65 @@ sudo apt-get install -y python3 python3-pip python3-venv</code></pre>
       </p>
     </div>
 
-    <p>
-      Create an empty test repository so you have somewhere to push: on GitHub go to
-      <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">github.com/new</a>,
-      give it a name, and create it (no README needed).
-    </p>
-
-    <h2>6) Create an SSH key and use it permanently</h2>
+    <h2>3) Create an SSH key and use it permanently</h2>
     <p>An SSH key lets you push to your repositories without typing a password each time.</p>
 
-    <h3>6a) Generate the key</h3>
-    <p>In the terminal (macOS / Ubuntu) or <strong>PowerShell</strong> (Windows):</p>
-    <div class="code-block">
-      <div class="code-block__header">
-        <span class="code-block__lang">bash</span>
-        <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen">Copy</button>
+    <h3>3a) Generate the key</h3>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
       </div>
-      <pre><code id="s1-ssh-keygen"># generate an Ed25519 key; use the email of your Git account
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <p>
+            In <strong>PowerShell</strong>, first move to your home folder and make sure a <code>.ssh</code>
+            folder exists there, then generate the key inside it:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-win">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-win"># go to your home folder and create the .ssh folder if it is missing
+cd $env:USERPROFILE
+New-Item -ItemType Directory -Force -Path .ssh | Out-Null
+
+# generate an Ed25519 key; use the email of your Git account
+ssh-keygen -t ed25519 -C "you@example.com" -f "$env:USERPROFILE\.ssh\id_ed25519"</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <p>In the Terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-mac">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-mac"># generate an Ed25519 key; use the email of your Git account
 ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>In the terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-ubuntu"># generate an Ed25519 key; use the email of your Git account
+ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+      </div>
     </div>
     <p>
-      Press Enter to accept the default location. You may set a passphrase (or ignore by pressing
-      ENTER) — the next step makes sure you only type it once per session.
+      Press Enter through the prompts to accept the default location. You may set a passphrase or leave it
+      empty by pressing Enter — the next step makes sure you only type any passphrase once per session.
     </p>
 
-    <h3>6b) Load the key automatically at every login</h3>
+    <h3>3b) Load the key automatically at every login</h3>
     <p>
       So you do not have to run <code>ssh-add</code> by hand every time, configure the SSH agent per OS.
     </p>
@@ -898,7 +739,7 @@ ssh-add ~/.ssh/id_ed25519</code></pre>
       </div>
     </div>
 
-    <h3>6c) Upload the public key to GitHub</h3>
+    <h3>3c) Upload the public key to GitHub</h3>
     <p>Copy the <strong>public</strong> key (the <code>.pub</code> file — never share the private one):</p>
     <div class="code-block">
       <div class="code-block__header">
@@ -919,7 +760,7 @@ ssh-add ~/.ssh/id_ed25519</code></pre>
       <li>On GitLab: <strong>Preferences → SSH Keys</strong>. On Bitbucket: <strong>Personal settings → SSH keys</strong>.</li>
     </ul>
 
-    <h3>6d) Add your public key to the course spreadsheet</h3>
+    <h3>3d) Add your public key to the course spreadsheet</h3>
     <p>
       Later in the course the administrator sets up a <strong>virtual private server (VPS)</strong> for
       each of you. You will reach it two ways: over <strong>SSH</strong> for a terminal and file access,
@@ -949,7 +790,7 @@ ssh-add ~/.ssh/id_ed25519</code></pre>
       </p>
     </div>
 
-    <h3>6e) Verify the connection</h3>
+    <h3>3e) Verify the connection</h3>
     <div class="code-block">
       <div class="code-block__header">
         <span class="code-block__lang">bash</span>
@@ -965,7 +806,7 @@ ssh-add ~/.ssh/id_ed25519</code></pre>
       </p>
     </div>
 
-    <h2>7) Checkpoint</h2>
+    <h2>4) Checkpoint</h2>
     <p>Run these and confirm each prints a version or succeeds:</p>
     <div class="code-block">
       <div class="code-block__header">
@@ -974,16 +815,7 @@ ssh-add ~/.ssh/id_ed25519</code></pre>
       </div>
       <pre><code id="s1-checkpoint">code --version
 code --list-extensions | grep remote-ssh
-git --version
-node -v &amp;&amp; npm -v
 ssh -T git@github.com</code></pre>
-    </div>
-    <div class="callout callout--info">
-      <span class="callout__icon">i</span>
-      <p>
-        If you installed Python, <code>python3 --version</code> (Windows: <code>python --version</code>)
-        should also print a version.
-      </p>
     </div>
     <div class="callout callout--success">
       <span class="callout__icon">&#10003;</span>

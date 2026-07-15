@@ -371,7 +371,7 @@
       <div>
         <p><strong>Prerequisites:</strong></p>
         <ul>
-          <li><a href="seminar_1.html" target="_blank" rel="noopener noreferrer">Seminar 1</a> and <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">Seminar 2</a> finished. In particular: the <strong>Remote - SSH</strong> VS Code extension installed, and your <strong>public SSH key</strong> already pasted into the shared course spreadsheet (seminar 1, step 6d).</li>
+          <li><a href="seminar_1.html" target="_blank" rel="noopener noreferrer">Seminar 1</a> and <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">Seminar 2</a> finished. In particular: the <strong>Remote - SSH</strong> VS Code extension installed, and your <strong>public SSH key</strong> already pasted into the shared course spreadsheet (seminar 1, step 3d).</li>
           <li>A <strong>VPS assigned to you.</strong> Once your public key was in the spreadsheet, the administrator created your server. Its <strong>IP address</strong> and your <strong><code>&lt;surname&gt;.aibr.cz</code> subdomain</strong> are filled in on your row of the same <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.</li>
           <li>Your <strong><code>project-brief.md</code></strong> from seminar 2, saved on your computer.</li>
           <li>A <strong>Claude account</strong> with Claude Code access — a Pro/Max subscription or Anthropic API credits. The free Claude.ai plan does not include Claude Code.</li>
@@ -476,13 +476,18 @@ hostname    # -&gt; your subdomain</code></pre>
       </div>
       <pre><code id="s3-install-cc">curl -fsSL https://claude.ai/install.sh | bash</code></pre>
     </div>
-    <p>Reload your shell so the <code>claude</code> command is on your <code>PATH</code>, then check it:</p>
+    <p>
+      The installer places the <code>claude</code> binary in <code>~/.local/bin</code>. That folder is not on
+      your <code>PATH</code> by default, so add it <strong>permanently</strong> — this line makes the
+      <code>claude</code> command work in every new shell you open. Then reload your shell and check:
+    </p>
     <div class="code-block">
       <div class="code-block__header">
         <span class="code-block__lang">bash</span>
         <button type="button" class="code-block__copy" data-copy="s3-verify-cc">Copy</button>
       </div>
-      <pre><code id="s3-verify-cc">exec bash
+      <pre><code id="s3-verify-cc">echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc
+source ~/.bashrc
 claude --version</code></pre>
     </div>
 
@@ -537,9 +542,14 @@ claude --version</code></pre>
         <tbody>
           <tr><td><code>/help</code></td><td>List commands and shortcuts.</td></tr>
           <tr><td><code>/login</code></td><td>Switch account or re-authenticate.</td></tr>
+          <tr><td><code>/logout</code></td><td>Sign out of your Anthropic account on this machine.</td></tr>
+          <tr><td><code>/status</code></td><td>Show the current setup: version, account, model, and connectivity.</td></tr>
           <tr><td><code>/model</code></td><td>Switch the Claude model.</td></tr>
           <tr><td><code>/clear</code></td><td>Clear the conversation and free up context.</td></tr>
+          <tr><td><code>/compact</code></td><td>Summarise the conversation to free up context while keeping the gist.</td></tr>
           <tr><td><code>/context</code></td><td>Show what is filling the context window.</td></tr>
+          <tr><td><code>/permissions</code></td><td>View and edit the allow / ask / deny rules for tools.</td></tr>
+          <tr><td><code>/btw</code></td><td>Ask a quick side question without derailing the current task.</td></tr>
           <tr><td><code>/init</code></td><td>Scan the current project and generate a starter <code>CLAUDE.md</code>.</td></tr>
           <tr><td><code>/config</code></td><td>Open settings (theme, permissions, auto-update channel, etc.).</td></tr>
         </tbody>
@@ -684,50 +694,65 @@ python3 --version
 docker --version &amp;&amp; docker compose version</code></pre>
     </div>
 
-    <h2>8) Create an SSH key on the server for GitHub</h2>
+    <h2>8) Give the server your SSH key</h2>
     <p>
-      The server needs its own key to push to and pull from GitHub. This is the same procedure as seminar 1,
-      now on Linux:
+      The server needs to authenticate to GitHub as you when it clones and pushes. Rather than create a second
+      key, copy the <strong>private key you already made in seminar 1</strong> — the one already registered
+      with GitHub — from your computer up to the server. You run the copy command <strong>on your own
+      computer</strong> (a local terminal, <em>not</em> the server terminal), using your server's IP from the
+      <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.
     </p>
+    <p>First, <strong>on the server</strong>, make sure the <code>.ssh</code> folder exists:</p>
     <div class="code-block">
       <div class="code-block__header">
         <span class="code-block__lang">bash</span>
-        <button type="button" class="code-block__copy" data-copy="s3-ssh-keygen">Copy</button>
+        <button type="button" class="code-block__copy" data-copy="s3-ssh-mkdir">Copy</button>
       </div>
-      <pre><code id="s3-ssh-keygen"># generate a key; use your GitHub account email
-ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519
-
-# start the agent and load the key for this session
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519</code></pre>
-    </div>
-    <p>Print the <strong>public</strong> key and copy the whole line:</p>
-    <div class="code-block">
-      <div class="code-block__header">
-        <span class="code-block__lang">bash</span>
-        <button type="button" class="code-block__copy" data-copy="s3-ssh-cat">Copy</button>
-      </div>
-      <pre><code id="s3-ssh-cat">cat ~/.ssh/id_ed25519.pub</code></pre>
+      <pre><code id="s3-ssh-mkdir">mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh</code></pre>
     </div>
     <p>
-      On GitHub go to <strong>Settings → SSH and GPG keys → New SSH key</strong>, paste it, and save. Then
-      verify:
+      Then, <strong>from your own computer</strong>, copy the private key up to the server. Use the command for
+      your operating system and replace <code>&lt;IP_ADDRESS&gt;</code> with your server's IP:
+    </p>
+    <p><strong>Windows</strong> — in PowerShell:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">powershell</span>
+        <button type="button" class="code-block__copy" data-copy="s3-scp-win">Copy</button>
+      </div>
+      <pre><code id="s3-scp-win">scp "$env:USERPROFILE\.ssh\id_ed25519" root@&lt;IP_ADDRESS&gt;:.ssh/id_ed25519</code></pre>
+    </div>
+    <p><strong>macOS / Ubuntu</strong> — in the Terminal:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s3-scp-unix">Copy</button>
+      </div>
+      <pre><code id="s3-scp-unix">scp ~/.ssh/id_ed25519 root@&lt;IP_ADDRESS&gt;:.ssh/id_ed25519</code></pre>
+    </div>
+    <p>
+      Back <strong>on the server</strong>, lock down the key's permissions and test the GitHub connection:
     </p>
     <div class="code-block">
       <div class="code-block__header">
         <span class="code-block__lang">bash</span>
         <button type="button" class="code-block__copy" data-copy="s3-ssh-test">Copy</button>
       </div>
-      <pre><code id="s3-ssh-test">ssh -T git@github.com</code></pre>
+      <pre><code id="s3-ssh-test">chmod 600 ~/.ssh/id_ed25519
+ssh -T git@github.com</code></pre>
     </div>
-    <p>You should see a <em>"Hi &lt;username&gt;! You've successfully authenticated…"</em> message.</p>
+    <p>
+      You should see a <em>"Hi &lt;username&gt;! You've successfully authenticated…"</em> message — the same
+      key you set up in seminar 1, now working from the server too.
+    </p>
 
     <div class="callout callout--info">
       <span class="callout__icon">i</span>
       <p>
-        This is the server's own key — separate from the one on your laptop. On a real project you would not
-        keep a push-capable key on a server; deployment would run through CI/CD. We clone directly here so
-        you can develop on the box during the course.
+        We reuse your personal key so you can develop directly on the box during the course. On a real project
+        you would <strong>not</strong> copy a private key onto a server — you would use a dedicated deploy key
+        or a CI/CD pipeline with its own credentials. If your key has a passphrase, load it once per session
+        with <code>eval "$(ssh-agent -s)" &amp;&amp; ssh-add ~/.ssh/id_ed25519</code>.
       </p>
     </div>
 
