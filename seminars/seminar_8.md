@@ -9,7 +9,7 @@ Your app is live and smart. In this seminar you add an **automation layer** next
 
 By the end you will have:
 
-- **n8n running in Docker** in its own `~/n8n` directory, reachable over HTTPS at `https://n8n.<surname>.aibr.cz` via the shared Traefik network.
+- **n8n running in Docker** in its own `~/n8n` directory, reachable over HTTPS at `https://<surname>.aibr.cz/n8n` -- the same domain as your app, on a subpath -- via the shared Traefik network.
 - A first **"hello" workflow** built by hand, so you know the n8n UI (triggers, nodes, expressions, running, activation).
 - **Your app connected to n8n**: a touchpoint in the app that triggers a workflow, an **OpenAI** step inside it, and the result written back (to your app's API or a file).
 - An updated **`~/CLAUDE.md`** recording the n8n service and the workflow.
@@ -63,7 +63,9 @@ The point of this seminar is the **link between n8n and the app you already buil
 
 ## 4) Install n8n in Docker, beside your app
 
-We install n8n **next to** your app -- its own directory, its own `docker-compose.yml`. That way n8n does not mix with your app's code (it stays out of your git repo) and you can start or stop it independently. It joins the **same Docker network as Traefik**, so HTTPS and routing to `n8n.<surname>.aibr.cz` are handled automatically.
+We install n8n **next to** your app -- its own directory, its own `docker-compose.yml`. That way n8n does not mix with your app's code (it stays out of your git repo) and you can start or stop it independently. It joins the **same Docker network as Traefik**, which routes the `/n8n` path of your existing domain to it -- so HTTPS and routing to `https://<surname>.aibr.cz/n8n` are handled automatically, with **no new subdomain and no second certificate**.
+
+> **Why a subpath, not a subdomain?** Your app already answers on `<surname>.aibr.cz`, and the course DNS is a single wildcard `*.aibr.cz` -- which covers `<surname>.aibr.cz` but **not** a deeper name like `n8n.<surname>.aibr.cz` (a wildcard matches exactly one label, and the app's TLS certificate does not cover it either). Hanging n8n off the `/n8n` path of the domain you already have means no new DNS record, no new certificate, and one less moving part. Traefik simply sends requests for `/n8n` to n8n and everything else to your app.
 
 On the server, create a directory for n8n and start Claude Code in it:
 
@@ -95,11 +97,14 @@ Create:
    - attached to the existing Traefik network (external: true)
    - do NOT publish port 5678 to the host (reachable only through Traefik)
 
-2. Environment for the service:
-   - N8N_HOST=n8n.<surname>.aibr.cz
-   - N8N_PROTOCOL=https
+2. Environment for the service (n8n served from the /n8n subpath of my
+   existing domain, NOT a subdomain):
+   - N8N_HOST=<surname>.aibr.cz
    - N8N_PORT=5678
-   - WEBHOOK_URL=https://n8n.<surname>.aibr.cz/
+   - N8N_PROTOCOL=https
+   - N8N_PATH=/n8n/                            (leading + trailing slash required)
+   - N8N_EDITOR_BASE_URL=https://<surname>.aibr.cz/n8n/
+   - WEBHOOK_URL=https://<surname>.aibr.cz/n8n/
    - GENERIC_TIMEZONE=Europe/Prague
    - TZ=Europe/Prague
    - N8N_SECURE_COOKIE=true
@@ -109,8 +114,15 @@ Create:
 
 3. Traefik labels for routing + HTTPS:
    - traefik.enable=true
-   - a router for Host `n8n.<surname>.aibr.cz` on the websecure entrypoint
-   - TLS via the SAME Let's Encrypt resolver my app already uses
+   - a router matching Host `<surname>.aibr.cz` AND PathPrefix `/n8n` on the
+     websecure entrypoint
+   - give this router a HIGHER priority than my app's router, so `/n8n` wins
+     over the app's catch-all Host rule
+   - do NOT add a StripPrefix middleware -- n8n serves itself from /n8n
+     (N8N_PATH), so Traefik must forward the full /n8n/... path unchanged
+   - TLS via the SAME Let's Encrypt resolver my app already uses -- this reuses
+     the certificate already issued for <surname>.aibr.cz, so no new cert is
+     requested
    - traefik.http.services.n8n.loadbalancer.server.port=5678
 
 4. A .env file with two variables, values left empty for me to fill:
@@ -118,9 +130,10 @@ Create:
    - N8N_BASIC_AUTH_PASSWORD
 
 5. Update ~/CLAUDE.md: add n8n to the "Deployed applications" section
-   (subdomain, path to the compose file, the volume, how to log in).
+   (the https://<surname>.aibr.cz/n8n URL, path to the compose file, the
+   volume, how to log in).
 
-Subdomain: <surname>.aibr.cz
+Domain: <surname>.aibr.cz   (n8n lives on the /n8n subpath)
 ```
 
 > Replace `<surname>` with your real subdomain (the same one as your app) and `<repo>` with your app's directory name.
@@ -153,22 +166,24 @@ until it is healthy:
 1. The n8n container is running and not restart-looping (docker ps, STATUS column).
 2. n8n logs are free of errors (docker logs n8n).
 3. Traefik picked up the new router (docker logs <traefik-container> | grep -i n8n).
-4. https://n8n.<surname>.aibr.cz responds (curl -I) -- expect HTTP 401 (Basic
+4. https://<surname>.aibr.cz/n8n/ responds (curl -I) -- expect HTTP 401 (Basic
    Auth) or 200, definitely not 404 or 502.
-5. The HTTPS certificate is valid (issued by Let's Encrypt for
-   n8n.<surname>.aibr.cz).
+5. The app itself is unaffected: https://<surname>.aibr.cz/ still serves the
+   app (the new /n8n router must not shadow the app's Host rule).
+6. The HTTPS certificate is valid -- the same one already issued for
+   <surname>.aibr.cz (no new certificate is created for a subpath).
 
 If anything fails, diagnose it from the logs (both Traefik and n8n) and fix it,
 then re-verify.
 ```
 
-> The first Let's Encrypt certificate can take up to a minute. If you see a certificate error, wait a moment and try again.
+> Because n8n reuses the certificate your app already has for `<surname>.aibr.cz`, there is normally no new-certificate wait. If you do see a TLS error, it usually means the app's own certificate isn't issued yet -- finish [seminar 5](seminar_5.md) first.
 
 ---
 
 ## 7) Log in and build a first workflow
 
-Open `https://n8n.<surname>.aibr.cz` in your browser.
+Open `https://<surname>.aibr.cz/n8n` in your browser.
 
 1. The browser first asks for **Basic Auth** -- enter the username and password from `.env`.
 2. n8n then runs a short first-time setup (owner name, email, an n8n account password). Fill it in and continue to the main screen.
@@ -210,7 +225,7 @@ Before wiring n8n to your app, here are the building blocks the next section rel
 | **Trigger manually** | you click Execute -- handy for debugging |
 | **On a schedule** | a Cron expression / interval fires (e.g. `0 7 * * *`) |
 | **On webhook call** | a public HTTPS URL receives an HTTP request -- this is how **your app triggers n8n** |
-| **On form submission** | n8n hosts a form on its own domain |
+| **On form submission** | n8n hosts a form under its own URL (`/n8n/form/...`) |
 | Integration triggers | *On new email (Gmail)*, *On new row (Sheets)*, *On new message (Slack)*, ... |
 
 **Adding and wiring nodes** -- hover a node's right edge for the **+**, click, search (`openai`, `http`, `set`, `merge`, `if`), and pick a node; it connects with a line. Drag to move, `Delete` to remove, `Ctrl+C`/`V` to copy. Branch by running `+` from one node into two different followers.
@@ -221,7 +236,7 @@ Before wiring n8n to your app, here are the building blocks the next section rel
 
 **Activation** -- a workflow with a real trigger (Webhook, Schedule) only fires once you flip **Inactive -> Active** (top right). Manual triggers don't need it.
 
-> A webhook has **two** URLs: a **Test** URL (only while the editor is open and you click *Listen for test event*) and a **Production** URL (only when the workflow is Active). Use Test while building, Production once it's live.
+> A webhook has **two** URLs: a **Test** URL (only while the editor is open and you click *Listen for test event*) and a **Production** URL (only when the workflow is Active). Use Test while building, Production once it's live. On this setup both URLs sit under the subpath, e.g. `https://<surname>.aibr.cz/n8n/webhook/...`.
 
 ---
 
@@ -313,7 +328,7 @@ are in ~/n8n/.env -- never print them to logs or commit them.
    message, suggested reply). Then activate the workflow.
 
    For the setup use the most reliable path -- either the n8n REST API
-   (https://n8n.<surname>.aibr.cz/api/v1/, header X-N8N-API-KEY from ~/n8n/.env)
+   (https://<surname>.aibr.cz/n8n/api/v1/, header X-N8N-API-KEY from ~/n8n/.env)
    or the n8n CLI inside the container (docker exec n8n n8n import:workflow /
    import:credentials from JSON you prepare). Pick node names, the OpenAI model,
    and the CSV-write method based on what the current n8n version does reliably
@@ -321,7 +336,9 @@ are in ~/n8n/.env -- never print them to logs or commit them.
    as an Execute Command shell append).
 
 4. Put the webhook Production URL into the app's .env (N8N_CONTACT_WEBHOOK_URL)
-   and restart the backend.
+   and restart the backend. Confirm the URL sits under the subpath, i.e.
+   https://<surname>.aibr.cz/n8n/webhook/contact-form -- not a bare /webhook/
+   path, which would 404 through Traefik.
 
 5. End-to-end test (curl only, no clicking):
    - POST a test message to /api/contact
@@ -332,7 +349,7 @@ are in ~/n8n/.env -- never print them to logs or commit them.
 6. Update ~/CLAUDE.md with /contact, the webhook URL, the CSV file, and the new
    workflow.
 
-Subdomain: <surname>.aibr.cz
+Domain: <surname>.aibr.cz   (n8n on the /n8n subpath)
 App repository: <repo>
 ```
 
@@ -346,7 +363,7 @@ When it finishes, open the workflow in the n8n UI and see how Claude Code built 
 
 You are ready for the next seminar when:
 
-- [ ] n8n runs in `~/n8n` as its own Docker service and is reachable at `https://n8n.<surname>.aibr.cz` over HTTPS (shared Traefik network, no manual certificate work).
+- [ ] n8n runs in `~/n8n` as its own Docker service and is reachable at `https://<surname>.aibr.cz/n8n` over HTTPS (shared Traefik network, reusing the app's certificate -- no manual certificate work).
 - [ ] The `n8n_data` volume persists workflows and credentials across a container restart.
 - [ ] You built and ran a first workflow by hand and know the UI (triggers, nodes, expressions, running, activation).
 - [ ] Your app and n8n are connected: a touchpoint triggers a workflow, an **OpenAI** step runs inside it, and the result is stored (CSV or your app's API).
