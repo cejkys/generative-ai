@@ -1,6 +1,6 @@
 /* =============================================================
    Generativní AI — Seminar interactions
-   Standard script for all en-2026/seminar_*.html pages.
+   Standard script for all seminars/seminar_*.html pages.
    - Global OS switch: pick Windows / macOS / Ubuntu once and the
      whole page adapts. Choice persists across pages (localStorage).
    - Copy buttons on code blocks.
