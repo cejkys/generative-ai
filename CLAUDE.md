@@ -4,7 +4,12 @@ Instrukce pro AI agenta pracujícího s tímto repozitářem. / Instructions for
 
 ## What this repository is
 
-Study materials for the course **Generativní AI** (part of the *AI Bridge* programme at KII PEF ČZU — Czech University of Life Sciences). The content is a set of **hands-on lab worksheets** (cvičení), not prose lecture notes. Each file walks a student through practical steps: setting up tooling, vibe-coding an app, prompt/context engineering, LLM APIs, deployment on a VPS, n8n workflows, MCP servers, local models, RAG, and moving the app to their own server.
+Study materials for the course **Generativní AI** (part of the *AI Bridge* programme at KII PEF ČZU — Czech University of Life Sciences). The repository holds **two distinct kinds of material** — keep them apart:
+
+- **Seminars / cvičení** — hands-on lab worksheets, the bulk of the repo. Each file walks a student through practical steps: setting up tooling, vibe-coding an app, prompt/context engineering, LLM APIs, deployment on a VPS, n8n workflows, MCP servers, local models, RAG, and moving the app to their own server.
+- **Lectures / přednášky** — prose theory notes with diagrams (transformer architecture, generative media, LLM evaluation, agentic systems, legislation). Authored by Alžběta Pokorná and integrated into this repo; formerly a separate repository.
+
+Both exist in a Czech and an English version, in four top-level folders (see the layout table).
 
 The material is published as a **Jekyll / GitHub Pages** site (`_config.yml`). Plain Markdown, no build step to run locally beyond optional Jekyll preview.
 
@@ -12,24 +17,53 @@ The running example throughout the course is **Dayvoice** (voice-notes app, `git
 
 ## Repository layout
 
+Four content folders — two per language, one for seminars and one for lectures. The folders were renamed in July 2026: `cs-2026/` → `cviceni/`, `en-2026/` → `seminars/`. Older commits, issues, and external links may still use the old names.
+
 | Path | What it is |
 |---|---|
 | `README.md` | Table of contents; one line per cvičení. **Keep in sync** when adding/renaming files. |
-| `cs-2026/cviceni1.md` … `cviceni12.md` | The 12 Czech lab worksheets, in order. Numbered with Roman numerals in their H1. Cross-links between labs are relative *within this folder* (`cviceni6.md`); links to shared assets go up one level (`../data/...`). |
-| `en-2026/seminar_1.md` … | The **English** version, which carries updates going forward. Files are named `seminar_N.md`. Same structure and conventions as the Czech labs. |
-| `en-2026/seminar_1.html` … | Rendered, styled HTML version of each seminar (the **design standard** — see below). |
-| `en-2026/assets/seminar.css`, `seminar.js` | Shared design system used by every `seminar_*.html`. Do not fork per-page; edit here to restyle all seminars at once. |
+| `cviceni/cviceni1.md` … `cviceni12.md` | The 12 **Czech seminar** worksheets, in order. Numbered with Roman numerals in their H1. Cross-links between labs are relative *within this folder* (`cviceni6.md`); links to shared assets go up one level (`../data/...`). |
+| `cviceni/ai-act/`, `czech-law/`, `gdpr/`, `nis2/`, `law/`, `operations/` | Standalone Czech reference microsites (`index.html`) on the legal and operational topics — AI Act, Czech law, GDPR, NIS2, a digital-law timeline, and application operations. Self-contained pages, not part of the seminar numbering. |
+| `seminars/seminar_1.md` … | The **English seminar** version, which carries updates going forward. Files are named `seminar_N.md`. Same structure and conventions as the Czech labs. |
+| `seminars/seminar_1.html` … | Rendered, styled HTML version of each seminar (the **design standard** — see below). |
+| `seminars/assets/seminar.css`, `seminar.js` | Shared design system used by every `seminar_*.html`. Do not fork per-page; edit here to restyle all seminars at once. |
+| `prednasky/` | **Czech lectures.** One folder per lecture, each holding `<topic>.md` plus its images. `prednasky/README.md` is the lecture index. |
+| `lectures/` | **English lectures.** Same one-folder-per-lecture shape, but folder and file names are English and do not mirror the Czech ones 1:1 (see the mapping below). No index file yet. |
 | `_config.yml` | Jekyll site title/description. |
 | `data/` | Shared supporting assets (language-independent): sample CSVs (`sales_clean.csv`, `sales_messy.csv`), agent playbooks (`provoz.md`, `presentations.md`, `agents_example.md`), `openai-api-swagger.html`. Referenced from lab files as `../data/...`. |
+| `docs/` | Templates and a style guide for the **external course portal** (`course-unit-style-guide.md`, `course-unit-template.html`). Copied in from the portal repo; describes that repo's contract, not this one's. |
 
-### Reserved / work-in-progress (do NOT overwrite)
+### Lecture folders: Czech ↔ English
 
-These English seminars are **placeholders the author will write**. They exist only as draft stubs (a title, a "draft" banner, and a planned-scope outline). **Do not fill them in, expand them, or overwrite them unless explicitly asked to work on that specific seminar.**
+The two lecture sets overlap but are not a strict translation pair — English has three topics Czech does not, and Czech has two Czech-law-specific ones English does not. Check both before assuming a lecture exists in the other language.
 
-| File | Reserved for | Planned scope |
+| Czech (`prednasky/`) | English (`lectures/`) | Topic |
 |---|---|---|
-| `en-2026/seminar_14.md` / `.html` | **Presentations & formatted outputs** | Use Claude Code to generate a slide deck / PDF / formatted docs about the project (builds on `data/presentations.md`). Includes a **fill-in presentation template** the student completes and presents. |
-| `en-2026/seminar_15.md` / `.html` | **Moving the project** | Run the stack locally and deploy it to the student's own server (git/DB sync, own VPS + Docker/Traefik, own domain/DNS). Parallels `cs-2026/cviceni12.md`. |
+| `llm_funkce/llm_funkce.md` | `llm_functions/llmfunctions.md` | Capabilities of modern LLM systems |
+| `llm_api/llm_api.md` | `api/llm_api.md` | LLM APIs, client–server |
+| `vyvoj_sw/vyvoj_sw.md` | `llm_sw/llm_sw_develompment.md` | AI-assisted software development |
+| `agentni_systemy/agentni_systemy.md` | `agents/agents.md` | Agentic systems & AI workflows |
+| `generovani_medii/generovani_medii.md` | `media/media.md` | Generative AI beyond text |
+| `evaluace_llm/evaluace_llm.md` | `evaluace_llm/evaluace_llm.md` | LLM evaluation (EN folder keeps the Czech name) |
+| `llm_infrastruktura/llm_infrastruktura.md` | `infrastructure/infrastructure.md` | LLM infrastructure |
+| `provoz_aplikace/provoz_aplikace.md` | — | Running an application (signpost page) |
+| `legislativa/legislativa.md` | — | Legislation (signpost page) |
+| — | `history/history.md` | Introduction to AI |
+| — | `pe/prompt_engineering.md` | Prompt & context engineering |
+| — | `transfomer/transformer.md` | Transformer architecture |
+
+> Known cosmetic defects carried over from the source repo, left as-is so links don't churn: the folder `lectures/transfomer/` and the file `lectures/llm_sw/llm_sw_develompment.md` are misspelled, and `lectures/` has no `README.md` index. Fix only if asked.
+>
+> `prednasky/legislativa/legislativa.md` and `prednasky/provoz_aplikace/provoz_aplikace.md` link to `../upload/*.md` files that **were not integrated** — those links are dead. The equivalent content lives as HTML microsites under `cviceni/` (`ai-act/`, `czech-law/`, `gdpr/`, `nis2/`). Repointing them needs the author's decision, so don't rewrite them unprompted.
+
+### Later English seminars (written)
+
+These two English seminars are written (no longer draft stubs). Keep the `.md` and `.html` siblings in sync and follow the same conventions as the rest.
+
+| File | Topic | Scope |
+|---|---|---|
+| `seminars/seminar_14.md` / `.html` | **Design systems & presentations** | A design system in both the repo and Claude Design (Route A `/design-sync` up, Route B create-in-browser then pull down); a **presenter subagent** (`.claude/agents/presenter.md`) that installs open-source toolchains once (Beamer, Pandoc, Marp, reveal.js, python-pptx) and builds/publishes on-brand decks; audience-aware narrative baked into the subagent; Claude Design outputs beyond slides. Self-contained — no longer depends on `data/presentations.md` (that playbook stays for the Czech track). |
+| `seminars/seminar_15.md` / `.html` | **Moving the project** | Take the project off the shared course VPS. Option A: run it locally (install Git + an agent, clone, install deps, `.env`, a lightweight DB without Docker/Sentry, optional n8n, then develop in VS Code). Option B: your own server + domain (institutional VPS or Hetzner/alternatives, optional restore from the course snapshot via `aibridge@pef.czu.cz`, buy a domain, point DNS + subdomains, then follow seminar 3 to set up and deploy). Parallels `cviceni/cviceni12.md`. |
 
 ## Language and audience
 
@@ -56,7 +90,7 @@ Before editing, read 2–3 existing `cviceni*.md` files and mirror their structu
 ## Task: extending the material (new cvičení or new section)
 
 1. **Read the neighbouring files first** to match voice, depth, and structure.
-2. New lab → `cviceniN.md` with a Roman-numeral H1, prerequisites blockquote linking to earlier labs it depends on, then numbered `### N)` steps.
+2. New lab → `cviceni/cviceniN.md` (and its English sibling `seminars/seminar_N.md`) with a Roman-numeral H1, prerequisites blockquote linking to earlier labs it depends on, then numbered `### N)` steps.
 3. **Update `README.md`**: add a numbered entry in the Obsah list with the same `title -- one-line summary` format, and update the count/ordering.
 4. Prefer **copy-pasteable, idempotent** commands and prompts (the `data/presentations.md` playbook is the gold standard — note "safe to re-run", explicit verification steps, and "report failures, don't silently continue").
 5. Keep steps **runnable in order** on the assumed environment (Ubuntu 24 VPS, Docker, Traefik on `*.aibr.cz`, Node LTS, OpenAI Codex CLI). Reuse infra already established in earlier labs rather than re-introducing it.
@@ -72,8 +106,8 @@ Before editing, read 2–3 existing `cviceni*.md` files and mirror their structu
 
 ## Task: translating the material
 
-- **Structure:** Czech labs live in `cs-2026/` (`cviceniN.md`); the English version lives in `en-2026/` (`seminar_N.md`) and is the branch that **carries updates going forward**. Treat the Czech labs as the historical source of truth, but new/updated content may land in English first — check both before assuming one leads.
-- Translate into a *parallel* `en-2026/seminar_N.md` file; never overwrite the Czech original. Keep the `seminar_N.md` numbering aligned with the corresponding Czech `cviceniN.md`.
+- **Structure:** Czech labs live in `cviceni/` (`cviceniN.md`); the English version lives in `seminars/` (`seminar_N.md`) and is the branch that **carries updates going forward**. Treat the Czech labs as the historical source of truth, but new/updated content may land in English first — check both before assuming one leads. Lectures follow the same split (`prednasky/` ↔ `lectures/`), except the two sets are not fully paired — consult the mapping table above.
+- Translate into a *parallel* `seminars/seminar_N.md` file; never overwrite the Czech original. Keep the `seminar_N.md` numbering aligned with the corresponding Czech `cviceniN.md`.
 - **Never translate:** code, commands, filenames, env-var names, URLs, product/tool names, `<placeholder>` tokens, and prompt examples that the student pastes verbatim.
 - **Do translate:** headings, explanatory prose, table headers/cells that are prose, and `>` notes.
 - Preserve **all** Markdown structure, link targets, code fences, and formatting exactly. A translated file must render identically in layout.
@@ -81,9 +115,9 @@ Before editing, read 2–3 existing `cviceni*.md` files and mirror their structu
 - Translate for a learner: clear, plain, consistent terminology. Build and reuse a small glossary across files so the same term is translated the same way everywhere.
 - Update cross-links so a translated file links to translated siblings, not back to the Czech originals.
 
-## The HTML seminar standard (`en-2026/*.html`)
+## The HTML seminar standard (`seminars/*.html`)
 
-`en-2026/seminar_1.html` is the **design template** for every English seminar. When adding a new HTML seminar, copy it and change only the `<main>` content — keep the `<head>`, header, OS switcher, and footer intact.
+`seminars/seminar_1.html` is the **design template** for every English seminar. When adding a new HTML seminar, copy it and change only the `<main>` content — keep the `<head>`, header, OS switcher, and footer intact.
 
 - **Styling and behaviour are shared**, not per-page: `assets/seminar.css` (design system) and `assets/seminar.js` (interactions). Restyle all seminars by editing those two files; never inline page-specific CSS/JS.
 - **Brand palette** comes from the ČZU / PEF visual identity ([vizual.czu.cz](https://vizual.czu.cz)) and lives in `:root` CSS variables — use them, don't hardcode hexes:
@@ -99,6 +133,8 @@ Before editing, read 2–3 existing `cviceni*.md` files and mirror their structu
 - **Don't** break the README ↔ files correspondence or the inter-lab cross-links.
 - **Don't** commit or push unless asked. When you do, keep commits scoped to one logical change; match the existing terse commit style (`Update cv12`, `Fix links`).
 - **Don't** add secrets, real API keys, or student-specific data to `data/`.
+- **Don't** mix the two content types. Seminars are step-by-step worksheets; lectures are theory prose. Don't turn one into the other, and don't move files between the folders.
+- **Don't** rename the content folders again without checking `docs/`. The external course portal syncs seminar/lecture HTML out of this repo by path; `docs/course-unit-style-guide.md` and `docs/course-unit-template.html` still document the pre-rename `en-2026/` paths. Whoever owns the portal has to update `scripts/sync-course-repos.sh` on that side.
 - Preview locally with Jekyll only if needed: `bundle exec jekyll serve` (there is no Gemfile checked in; GitHub Pages builds on push).
 
 ## Quick checklist before finishing an edit
