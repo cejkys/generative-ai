@@ -1,0 +1,1515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 15 — Moving your project: run it locally or on your own server</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+    scroll-margin-top: 1rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  .callout ul {
+    margin: 0.5rem 0 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Tabs — a self-contained, nestable switcher (default tab first).
+     ============================================================ */
+  .tabs {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .tabs .tabs {
+    margin: 1rem 0 0;
+  }
+
+  .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.4rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .tabs__tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .tabs__tab:hover {
+    color: hsl(var(--foreground));
+  }
+
+  .tabs__tab[aria-selected="true"] {
+    background: hsl(var(--card));
+    color: hsl(var(--primary));
+  }
+
+  .tabs__panel {
+    padding: 1rem 1.1rem;
+    display: none;
+  }
+
+  .tabs__panel[data-active="true"] {
+    display: block;
+  }
+
+  .tabs__panel > *:first-child {
+    margin-top: 0;
+  }
+
+  .tabs__panel > *:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Code blocks and callouts sit flush inside a panel */
+  .tabs__panel .code-block:first-child,
+  .tabs__panel .callout:first-child {
+    margin-top: 0;
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+
+    .tabs__list {
+      gap: 0.15rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 15</span>
+      <h1 class="unit__title">Moving your project: run it locally or on your own server</h1>
+      <p class="unit__lede">
+        The course server is temporary. Take your project off it — run the whole stack locally on your own
+        machine, or deploy it to a server and domain you own.
+      </p>
+    </header>
+
+    <p>
+      Your app has lived on the shared course VPS at <code>&lt;surname&gt;.aibr.cz</code> since seminar 3. That
+      server is temporary -- <strong>it will be deleted at the end of the course.</strong> This final seminar makes
+      your project outlive it. You have two ways to keep it alive, and you can do either one (or both):
+    </p>
+    <ul>
+      <li><strong>Option A -- run it locally</strong> on your own computer. Free, fast, and the natural home for continued development.</li>
+      <li><strong>Option B -- your own server and domain.</strong> Keep it online for real users, at a web address you control.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p>
+          <strong>Prerequisites:</strong> your project on the course server, from seminars 3-14, with its code on
+          GitHub. A GitHub account and your SSH key (seminar 1). For Option B: a payment card (a small server + a
+          domain costs a few euros a month) and an email address.
+        </p>
+        <p>
+          <strong>Wherever the steps differ by operating system or by tool, this seminar shows a switch</strong> --
+          pick the tab that matches you. The first tab is the default (usually Windows, or the option most people
+          take).
+        </p>
+      </div>
+    </div>
+
+    <h2 id="options">1) Why you're moving it -- and your two options</h2>
+    <p>
+      Everything on the course server was built for a <em>class</em>: one box per student, all apps in
+      <strong>Docker</strong> containers behind a shared <strong>Traefik</strong> reverse proxy, HTTPS on an
+      <code>*.aibr.cz</code> subdomain, error monitoring, backups. That is production scaffolding. To keep working on
+      your app you don't need all of it -- you need the app and its data. To keep it <em>online</em>, you need a
+      server and a domain of your own.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>Option A -- local</th><th>Option B -- your own server</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Goal</strong></td><td>keep developing</td><td>keep it online for users</td></tr>
+          <tr><td><strong>Cost</strong></td><td>free</td><td>~3-8 €/mo server + ~10-15 €/yr domain</td></tr>
+          <tr><td><strong>You get</strong></td><td>the app running on <code>localhost</code></td><td>the app at your own domain over HTTPS</td></tr>
+          <tr><td><strong>Infra you keep</strong></td><td>just the app + a small database</td><td>the full stack (Docker, Traefik, domain)</td></tr>
+          <tr><td><strong>Effort</strong></td><td>~30 min</td><td>~1-2 hours (mostly following seminar 3)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Do both if you can.</strong> Run locally to develop comfortably, and deploy to your own server when
+        you want to show it to the world. The local copy is also your safety net if a server ever dies.
+      </p>
+    </div>
+
+    <h2 id="save">2) Before anything: save all your work</h2>
+    <p>
+      Whichever option you pick, first make sure <strong>nothing on the course server exists only there.</strong> Two
+      things must be saved: your <strong>code</strong> (to GitHub) and your <strong>data</strong> (a file you
+      download). Do both now, from the course server -- connect to it one last time with VS Code Remote-SSH, exactly
+      as in seminar 3.
+    </p>
+
+    <h3>2.1) Push your code to GitHub</h3>
+    <p>
+      Open a terminal in your project folder on the server and get every change up to GitHub. Do it with your agent
+      (it also fixes common push problems for you) or by hand.
+    </p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="How to push">
+        <button type="button" class="tabs__tab" role="tab" data-tab="agent" aria-selected="true">With your AI agent</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="manual" aria-selected="false">By hand</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="agent" data-active="true">
+          <p>Start the agent in the repo and paste:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-push-agent">Copy</button>
+            </div>
+            <pre><code id="s15-push-agent">Commit and push all my work in this repository to GitHub, safely:
+1. Check I can authenticate to GitHub: run `ssh -T git@github.com`.
+2. Show me `git status` and a one-line summary of what changed.
+3. Stage everything EXCEPT secrets (never add .env or key files), write a clear
+   commit message, commit, and push to the current branch.
+4. If the push is blocked (branch diverged, need to pull first, wrong remote,
+   auth error), diagnose and fix it and explain what you did. Do NOT force-push.
+Confirm at the end that GitHub is up to date.</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="manual">
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-push-manual">Copy</button>
+            </div>
+            <pre><code id="s15-push-manual">cd ~/&lt;repo&gt;
+git status                     # see what is uncommitted
+git add -A
+git commit -m "chore: final state before moving off the course server"
+git push</code></pre>
+          </div>
+          <p>If <code>git push</code> is rejected because the remote moved ahead, run <code>git pull --rebase</code> and then <code>git push</code> again.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>2.2) Check it really arrived on GitHub</h3>
+    <p>Don't trust "it probably pushed" -- confirm it in your browser:</p>
+    <ol>
+      <li>Open <a href="https://github.com" target="_blank" rel="noopener noreferrer">github.com</a> and log in.</li>
+      <li>Go to your repository (your avatar → <strong>Your repositories</strong>, or straight to <code>github.com/&lt;username&gt;/&lt;repo&gt;</code>).</li>
+      <li>Above the file list, look at the <strong>latest commit</strong> and its timestamp. It should say <strong>"now"</strong>, <strong>"a few seconds ago"</strong>, or <strong>"1 minute ago"</strong> -- and show the message you just committed.</li>
+    </ol>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>If the timestamp is hours or days old, your push did not go through.</strong> Go back to step 2.1,
+        read the error the agent or Git printed, and fix it before continuing. Everything below assumes your code is
+        safely on GitHub.
+      </p>
+    </div>
+
+    <h3>2.3) Save your data (database and uploads)</h3>
+    <p>If your app stores data you care about, export it on the server and download it. Start your agent on the server and paste:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s15-export-data">Copy</button>
+      </div>
+      <pre><code id="s15-export-data">This project stores data on this server (a database, and maybe uploaded files).
+1. Show me exactly where that data lives.
+2. Export it into a single portable file in my home directory -- a database dump,
+   plus a tar of any uploads. Do NOT include .env or any secrets.
+3. Write clear, step-by-step instructions for importing this dump into a fresh
+   copy of the app on another machine, and SAVE them as
+   assignment/database-recovery.md in this repository.
+Finally, print the exact filename of the dump and its full path.</code></pre>
+    </div>
+    <p>
+      Keeping the import steps in <code>assignment/database-recovery.md</code> means they <strong>travel with your
+      code</strong> -- later, your agent can follow them to restore the data on your laptop (step A5) or on your own
+      server (Option B). The exact commands depend on your database and schema, which is why we let the agent write
+      them down now while it can see the running system. Commit that file:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s15-recovery-commit">Copy</button>
+      </div>
+      <pre><code id="s15-recovery-commit">git add assignment/database-recovery.md
+git commit -m "docs: how to restore the database"
+git push</code></pre>
+    </div>
+    <p>Now download the dump file to your computer. Pick how:</p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="How to download the dump">
+        <button type="button" class="tabs__tab" role="tab" data-tab="vscode" aria-selected="true">In VS Code</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="scp" aria-selected="false">In the terminal (scp)</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="vscode" data-active="true">
+          <p>
+            With VS Code still connected to the server over Remote-SSH: open the Explorer (<code>Ctrl+Shift+E</code>),
+            find the dump file in your home folder, <strong>right-click it → Download…</strong>, and choose where to
+            save it on your computer.
+          </p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="scp">
+          <p>Run this <strong>on your own computer</strong> (a local terminal or PowerShell, <em>not</em> the server), replacing the filename and your server's IP:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-scp">Copy</button>
+            </div>
+            <pre><code id="s15-scp">scp root@&lt;IP_ADDRESS&gt;:~/&lt;dumpfile&gt; .</code></pre>
+          </div>
+          <p>This copies the dump into the current folder on your machine. Use the exact filename the agent printed.</p>
+        </div>
+      </div>
+    </div>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>This is the point of no return you're guarding against.</strong> Once the course server is deleted,
+        anything not on GitHub (or downloaded) is gone. Ten minutes here saves your whole project.
+      </p>
+    </div>
+
+    <h2 id="local">Option A -- run it locally</h2>
+    <p>
+      The goal: the same app running on your own machine at <code>http://localhost:...</code>, ready to develop.
+      You'll install Git and a coding agent, clone the repo, open it in VS Code, let the agent install what the
+      project needs, add a local database (and restore your data), set your <code>.env</code>, then run it.
+    </p>
+
+    <h3>A1) Install Git</h3>
+    <p>Git clones the repository and keeps syncing your changes. Install it for your operating system, then verify.</p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <p>In PowerShell:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s15-git-win">Copy</button>
+            </div>
+            <pre><code id="s15-git-win">winget install --id Git.Git -e</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <p>In Terminal (needs <a href="https://brew.sh" target="_blank" rel="noopener noreferrer">Homebrew</a>):</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-git-mac">Copy</button>
+            </div>
+            <pre><code id="s15-git-mac">brew install git</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>In Terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-git-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s15-git-ubuntu">sudo apt update &amp;&amp; sudo apt install -y git</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p>Verify (open a <strong>new</strong> terminal so the change takes effect):</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s15-git-verify">Copy</button>
+      </div>
+      <pre><code id="s15-git-verify">git --version</code></pre>
+    </div>
+    <p>If you have never used Git on this computer, set your identity once:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s15-git-identity">Copy</button>
+      </div>
+      <pre><code id="s15-git-identity">git config --global user.name "Your Name"
+git config --global user.email "you@example.com"</code></pre>
+    </div>
+
+    <h3>A2) Install a coding agent</h3>
+    <p>
+      You drove the whole course with a coding agent; install one locally so it can do the same here -- read the repo,
+      install dependencies, and run the app.
+    </p>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Your course subscription may be ending.</strong> The Claude plan (or other access) you used during the
+        course can expire soon, or already have. Check whether it still works (start the agent and try a small task).
+        If it doesn't, you'll need your own access -- a subscription or an API key. The comparison below helps you
+        choose.
+      </p>
+    </div>
+    <p><strong>A coding agent is two parts</strong> -- worth knowing before you pick one:</p>
+    <ul>
+      <li>the <strong>harness</strong> -- the tool that reads your files, runs commands, and edits code (a terminal app or an editor extension);</li>
+      <li>the <strong>model</strong> -- the LLM "brain" it thinks with (e.g. Claude, GPT, Gemini).</li>
+    </ul>
+    <p>You need both: the harness installed on your machine, and access to a model via a <strong>subscription or an API key</strong>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Agent</th><th>How it runs</th><th>Rough cost (mid-2026, changes fast)</th><th>Notable model</th><th>Best for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Claude Code</strong> (course default)</td><td>terminal + editor extension + cloud</td><td>Pro ~$20/mo, Max ~$100-200/mo; no free tier</td><td>Claude Sonnet / Opus</td><td>long multi-file refactors -- what you already know</td></tr>
+          <tr><td><strong>OpenAI Codex</strong></td><td>terminal + editor extension + cloud</td><td>bundled with ChatGPT plans (Free tier upward)</td><td>OpenAI GPT-5.x</td><td>closest alternative; strong at parallel/async work</td></tr>
+          <tr><td><strong>GitHub Copilot</strong></td><td>inside VS Code (+ cloud agent)</td><td>Pro ~$10/mo -- <strong>free for verified students</strong></td><td>several (Claude / GPT)</td><td>cheapest start, deepest GitHub integration</td></tr>
+          <tr><td><strong>Cursor</strong></td><td>its own editor (a VS Code fork)</td><td>free tier, then ~$20-200/mo</td><td>Composer + others</td><td>the best all-in-one editor experience</td></tr>
+          <tr><td><strong>Google Antigravity</strong></td><td>terminal + desktop app</td><td>Google AI Pro / Ultra</td><td>Gemini</td><td>if you live in Google's stack (it replaced the old Gemini CLI)</td></tr>
+          <tr><td><strong>Jules</strong></td><td>cloud, asynchronous</td><td>public beta</td><td>Gemini</td><td>file a task, it works in the background and opens a pull request</td></tr>
+          <tr><td><strong>Mistral Vibe + Devstral</strong></td><td>terminal + IDE; open-source CLI</td><td>CLI free; models via API or self-host</td><td>Devstral 2</td><td>keeping code in-house / self-hosting</td></tr>
+          <tr><td><strong>Kimi Code</strong></td><td>terminal</td><td>metered, low per-token</td><td>K2.7 / K3 (open weights)</td><td>cost-optimising heavy, automated usage</td></tr>
+          <tr><td><strong>OpenHands</strong></td><td>terminal + web UI</td><td>open source; hosted option too</td><td>any model you plug in</td><td>maximum control and auditability</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Two honest caveats.</strong> (1) This space changes <strong>monthly</strong> -- models, prices, and
+        even which tools exist shift fast (Google's free Gemini CLI, for example, was retired and folded into
+        Antigravity in mid-2026), so treat the table as a starting point and check the vendor's own page. (2) A
+        benchmark score you read online is a <em>model</em> score, not an <em>agent</em> score -- the same model
+        performs very differently inside different tools. The only test that really counts is running a few of your
+        own tasks through two finalists. We used <strong>Claude Code</strong> in the course, but any of these can
+        carry your project forward.
+      </p>
+    </div>
+    <p>Now install the one you chose:</p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Which coding agent">
+        <button type="button" class="tabs__tab" role="tab" data-tab="claude" aria-selected="true">Claude Code</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="codex" aria-selected="false">OpenAI Codex CLI</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="other" aria-selected="false">Something else</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="claude" data-active="true">
+          <p><strong>Windows</strong> -- in PowerShell:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s15-cc-win">Copy</button>
+            </div>
+            <pre><code id="s15-cc-win">irm https://claude.ai/install.ps1 | iex</code></pre>
+          </div>
+          <p><strong>macOS / Ubuntu (or Windows WSL)</strong> -- in Terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-cc-unix">Copy</button>
+            </div>
+            <pre><code id="s15-cc-unix">curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+          </div>
+          <p>
+            On <strong>macOS / Ubuntu</strong> the installer puts the <code>claude</code> binary in
+            <code>~/.local/bin</code>, which isn't on your <code>PATH</code> by default -- add it once so the command
+            works in every new terminal, then reload your shell and check:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-cc-path">Copy</button>
+            </div>
+            <pre><code id="s15-cc-path">echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc
+source ~/.bashrc
+claude --version</code></pre>
+          </div>
+          <p>Then run <code>claude</code> and sign in (your Claude subscription or an API key). Claude Code needs no Node.js -- the installer is self-contained.</p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="codex">
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-codex">Copy</button>
+            </div>
+            <pre><code id="s15-codex">npm install -g @openai/codex
+codex           # sign in with your ChatGPT account or an OpenAI API key</code></pre>
+          </div>
+          <div class="callout callout--info">
+            <span class="callout__icon">i</span>
+            <p>
+              Codex installs through <strong>npm</strong>, which needs <strong>Node.js</strong>. If you don't have
+              Node yet, install the LTS from <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">nodejs.org</a>
+              first -- or just use Claude Code, which doesn't need it.
+            </p>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="other">
+          <p>Pick one from the table, then let an AI set it up for you. Open any chat LLM (or an agent you still have access to) and paste:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-other-tutorial">Copy</button>
+            </div>
+            <pre><code id="s15-other-tutorial">I want to install and use &lt;agent name&gt; as my local coding agent on &lt;my OS&gt;.
+Give me exact, copy-pasteable, beginner-friendly steps to:
+1. install its harness (CLI or editor extension),
+2. get access to a model -- which subscription or API key I need, where to get
+   it, cheapest option first,
+3. authenticate, and
+4. verify it works with a small hello-world task.</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>If any install command has changed since this was written, check the tool's official docs (for Claude Code: <code>docs.claude.com/claude-code</code>).</p>
+    </div>
+
+    <h3>A3) Clone your repository</h3>
+    <p>
+      Get the code onto your machine. First find the URL: on GitHub, open your repo, click the green
+      <strong>Code</strong> button, and copy the <strong>SSH</strong> URL (if your key is set up) or the
+      <strong>HTTPS</strong> URL. Then clone it -- let the agent do it (it checks your GitHub connection first) or do
+      it by hand.
+    </p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="How to clone">
+        <button type="button" class="tabs__tab" role="tab" data-tab="agent" aria-selected="true">With your AI agent</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="manual" aria-selected="false">By hand</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="agent" data-active="true">
+          <p>Start the agent in your home or projects folder and paste, replacing <code>&lt;github_link&gt;</code> with the URL you copied:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-clone-agent">Copy</button>
+            </div>
+            <pre><code id="s15-clone-agent">Clone my repository and make sure Git is ready first:
+1. Check git is installed, and that I can reach GitHub over SSH:
+   run `ssh -T git@github.com`. If SSH isn't set up, tell me exactly how to fix
+   it, or fall back to the HTTPS clone URL.
+2. Clone &lt;github_link&gt; into my projects folder.
+3. cd into it and list the top-level files so I can see it worked.</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="manual">
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-clone-manual">Copy</button>
+            </div>
+            <pre><code id="s15-clone-manual">cd ~            # or wherever you keep projects, e.g. cd ~/projects
+git clone git@github.com:&lt;username&gt;/&lt;repo&gt;.git      # HTTPS: git clone https://github.com/&lt;username&gt;/&lt;repo&gt;.git
+cd &lt;repo&gt;</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p>You now have the full project locally -- the same files that were on the server.</p>
+
+    <h3>A4) Open the project in VS Code and let the agent set it up</h3>
+    <p>From here, leave the plain terminal behind and work in your <strong>editor</strong> -- you'll see the files, run the agent, and edit <code>.env</code> comfortably.</p>
+    <ol>
+      <li>Open <strong>VS Code</strong> → <strong>File → Open Folder…</strong> → select the <strong><code>&lt;repo&gt;</code> folder you just cloned</strong> (the one containing <code>CLAUDE.md</code>). Opening the <em>right</em> folder matters -- the agent reads the <code>CLAUDE.md</code> in the folder you open.</li>
+      <li>Open a terminal inside it: <strong>Terminal → New Terminal</strong> (it opens already in the project folder).</li>
+    </ol>
+    <p>Now start your agent there -- in the terminal, or as an editor extension. Pick yours:</p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Start your agent">
+        <button type="button" class="tabs__tab" role="tab" data-tab="claude" aria-selected="true">Claude Code</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="codex" aria-selected="false">Codex</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="copilot" aria-selected="false">GitHub Copilot</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="other" aria-selected="false">Something else</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="claude" data-active="true">
+          <p>Run <code>claude</code> in the terminal, <strong>or</strong> install the <strong>Claude Code</strong> extension (Extensions view → search "Claude Code" → Install) for an in-editor panel with inline diffs.</p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="codex">
+          <p>Run <code>codex</code> in the terminal, or install the <strong>OpenAI Codex</strong> extension.</p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="copilot">
+          <p>Open the <strong>Copilot Chat</strong> panel (or install the <strong>GitHub Copilot</strong> extension) and switch it to <strong>agent</strong> mode.</p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="other">
+          <p>
+            Open the Extensions view (<code>Ctrl+Shift+X</code>) and <strong>search for your agent's name</strong> --
+            most have a VS Code extension; install it and open its panel. If there's no extension, just run the agent's
+            command in the VS Code terminal (the same command you used to start it above).
+          </p>
+        </div>
+      </div>
+    </div>
+    <p>Then paste this so the agent reads the repo and prepares your machine:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s15-deps-prompt">Copy</button>
+      </div>
+      <pre><code id="s15-deps-prompt">Read this repository's README, CLAUDE.md, package manifests, and any docs on
+running it. Then:
+1. List every runtime and tool I need to run this app locally on &lt;my OS&gt;
+   (e.g. Node.js and its version, Python, a database, any CLIs), and which
+   ones I'm missing.
+2. Install the missing ones using the standard installer for my OS, checking
+   each is present first. Explain what each is for -- I'm learning.
+3. If a tool cannot be installed without administrator rights or a manual
+   download (this happens on Windows), do NOT get stuck: stop and give me a
+   short, numbered tutorial -- what to download, what to click, and any command
+   to run in an admin PowerShell -- so I can install it myself, then continue.
+4. Install the project's own dependencies (e.g. npm install / pip install).
+Do not start the app yet; stop after everything is installed and summarise the
+versions.</code></pre>
+    </div>
+    <p>Approve each step. This replaces a long manual checklist: the agent reads <em>your</em> project and installs exactly what <em>it</em> needs.</p>
+
+    <h3>A5) Set up the database -- and restore your data</h3>
+    <p>
+      On the course server the database ran as a <strong>Docker</strong> container, with <strong>Sentry</strong>
+      watching for errors, <strong>Traefik</strong> for HTTPS, and backups. That's <em>production</em> machinery.
+      <strong>Running locally you need none of it</strong> -- no Docker, no Traefik, no Sentry, no HTTPS. You need a
+      small local database plus the data you exported in section 2.
+    </p>
+    <p>
+      Installing a database differs by operating system -- pick yours. You set the database up <strong>now</strong>,
+      note the connection string it gives you, and drop that string into your <code>.env</code> two steps down (A7).
+    </p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <p>Database installs sometimes need admin rights. Open a <strong>new PowerShell as Administrator</strong> (Start → type <em>PowerShell</em> → right-click → <strong>Run as administrator</strong>). It opens in a system folder, so first <strong>change into your project folder</strong> -- the same <code>&lt;repo&gt;</code> folder you opened in VS Code (e.g. <code>cd C:\Users\&lt;you&gt;\projects\&lt;repo&gt;</code>) -- then start your agent there and paste:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-db-win">Copy</button>
+            </div>
+            <pre><code id="s15-db-win">Set up this app's database locally on Windows, the lightest way -- NO Docker,
+Traefik, or Sentry. Prefer SQLite if the app supports it; otherwise install the
+database it needs (e.g. PostgreSQL) with winget in this admin PowerShell
+(e.g. winget install PostgreSQL.PostgreSQL), create the database, and run the
+project's migrations. Then tell me the exact DATABASE_URL connection string I
+should use -- I'll put it into my .env shortly. If you CANNOT install it
+automatically, stop and give me a numbered manual checklist -- what to download,
+what to click, and the exact commands -- so I can do it myself.</code></pre>
+          </div>
+          <div class="callout callout--info">
+            <span class="callout__icon">i</span>
+            <p>
+              <strong>If the automatic install fails on Windows</strong>, the agent stops and prints a numbered
+              checklist (that's what the last line of the prompt asks it to do). Read that output and follow it step by
+              step -- it tells you exactly what to download, click, and run. When you're done, tell the agent so it can
+              finish creating the database and give you the <code>DATABASE_URL</code>.
+            </p>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <p>Start your agent in the project and paste:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-db-mac">Copy</button>
+            </div>
+            <pre><code id="s15-db-mac">Set up this app's database locally on macOS, the lightest way -- NO Docker,
+Traefik, or Sentry. Prefer SQLite; otherwise install via Homebrew
+(e.g. brew install postgresql@16 &amp;&amp; brew services start postgresql@16), create
+the database, and run the migrations. Then tell me the exact DATABASE_URL
+connection string I should use -- I'll put it into my .env shortly. Explain what
+you changed.</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>Start your agent in the project and paste:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-db-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s15-db-ubuntu">Set up this app's database locally on Ubuntu, the lightest way -- NO Docker,
+Traefik, or Sentry. Prefer SQLite; otherwise install via apt
+(e.g. sudo apt install -y postgresql), start the service, create the database,
+and run the migrations. Then tell me the exact DATABASE_URL connection string I
+should use -- I'll put it into my .env shortly. Explain what you changed.</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p><strong>Then, if you need your old data back</strong>, restore the dump you downloaded in section 2 using the recovery notes that travelled with the repo. This is optional -- skip it if you're happy to start with an empty local database:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s15-db-restore">Copy</button>
+      </div>
+      <pre><code id="s15-db-restore">Read assignment/database-recovery.md and import my exported data into the local
+database you just set up, following those steps. The dump file is at &lt;path to the
+file I downloaded&gt;. Verify the data is present afterwards.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Why it's fine to drop Docker/Sentry locally.</strong> Docker/Traefik exist to run <em>many</em>
+        services together and serve them on the public internet -- irrelevant on your laptop. Sentry reports errors
+        from real users you don't have locally. Skipping them makes local runs faster and simpler; you add them back
+        for a real deployment (Option B).
+      </p>
+    </div>
+
+    <h3>A6) Optional: n8n and other extras</h3>
+    <p>
+      If your project used an <strong>n8n</strong> automation workflow (seminar 8), it's <strong>not required</strong>
+      to run the core app locally -- treat it as a bonus. If you do want it, the quickest local n8n is:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s15-n8n">Copy</button>
+      </div>
+      <pre><code id="s15-n8n">npx n8n         # starts n8n at http://localhost:5678</code></pre>
+    </div>
+    <p>
+      Then re-import your workflow (export it from the course server's n8n first: <em>Workflow → Download</em>). If
+      your app calls n8n, note this local URL (<code>http://localhost:5678</code>) -- you'll point the app at it in
+      your <code>.env</code> in the next step. The same "optional for local" logic applies to a RAG service or an MCP
+      server from later seminars -- run them only if you're actively working on them.
+    </p>
+
+    <h3>A7) Create your <code>.env</code></h3>
+    <p>
+      Your app reads its settings and secrets from a file called <code>.env</code> -- API keys, the database
+      connection string, which port to run on. It is <strong>never committed</strong> to Git (it holds secrets), so
+      it wasn't in your clone. You create it now -- with the database (A5) and n8n (A6) already running, you can point
+      straight at them.
+    </p>
+    <p>
+      <strong>A quick primer (worth reading once).</strong> An <em>environment variable</em> is a setting the app
+      reads at startup instead of hard-coding it. The same app runs in different <strong>environments</strong> -- the
+      course server (<em>production</em>) and now your laptop (<em>local/development</em>) -- and some values must
+      differ:
+    </p>
+    <ul>
+      <li><strong>Secrets / API keys</strong> (e.g. <code>OPENAI_API_KEY</code>): usually the <strong>same</strong> -- reuse them from the server.</li>
+      <li><strong>URLs and hosts</strong>: <strong>different</strong> -- on the server <code>DATABASE_URL</code> pointed at the production database and the app served your public domain; locally they point at your local database and <code>http://localhost</code>.</li>
+      <li><strong>Environment flag</strong> (e.g. <code>NODE_ENV</code>): <code>production</code> on the server, <code>development</code> locally.</li>
+    </ul>
+    <p>
+      Best practice: every environment keeps its <strong>own</strong> <code>.env</code>, and secrets never enter Git
+      -- only <code>.env.example</code> (with blank values) is committed as a template. In practice, for this course
+      you'll mostly <strong>copy the server's values</strong> and let the agent switch the few URLs to local ones --
+      that's the easiest path, and now you know <em>why</em> it works.
+    </p>
+    <p><strong>Step 1 -- create the file.</strong> In VS Code's <strong>Explorer</strong> (the file tree on the left; open it with <code>Ctrl+Shift+E</code>), right-click on the empty space below your project's files and choose <strong>New File…</strong>. Type <code>.env</code> as the name and press Enter -- an empty file opens in the editor. (If your repo has a <code>.env.example</code>, open it too: it lists every key your app expects.)</p>
+    <p>
+      <strong>Step 2 -- copy the server's values in.</strong> Open the server's <code>.env</code> (in your Remote-SSH
+      window, or run <code>cat ~/&lt;repo&gt;/.env</code> on the server), copy its contents, and paste them into your
+      new local <code>.env</code>.
+    </p>
+    <p>
+      <strong>Step 3 -- let the agent localise it.</strong> Hand the agent the local values you now have (the
+      <code>DATABASE_URL</code> from A5, and your local n8n URL from A6 if you set it up) and let it rewrite the file
+      for development -- and where a value is something only you can obtain, ask it for a how-to:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s15-env-prompt">Copy</button>
+      </div>
+      <pre><code id="s15-env-prompt">Here is my .env, filled with the values I copied from the course server. Localise
+it for development on my machine:
+1. For every variable, tell me in plain language what it's for.
+2. Switch anything that must change locally: set DATABASE_URL to my local database
+   -- &lt;paste the DATABASE_URL the database step gave you&gt; -- point any public
+   URL/host at http://localhost with the right port, set the environment to
+   development, and if I use n8n, set its URL to http://localhost:5678.
+3. For any value I must obtain myself (a fresh API key, an OAuth secret), do NOT
+   guess it -- give me a short, numbered tutorial on where to get it and where to
+   paste it.</code></pre>
+    </div>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Never commit <code>.env</code>.</strong> It stays out of Git (it should already be in
+        <code>.gitignore</code>). Only <code>.env.example</code>, with empty values, belongs in the repo.
+      </p>
+    </div>
+
+    <h3>A8) Build and run it</h3>
+    <p>
+      With dependencies, the database, and <code>.env</code> ready, start the app. Most real projects have
+      <strong>more than one part that must run at the same time</strong> -- typically a <strong>frontend</strong> and
+      a <strong>backend</strong>, sometimes a worker too -- and each needs its <strong>own terminal</strong>, left open
+      while it runs. Ask the agent to map that out and give you the commands:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s15-run-prompt">Copy</button>
+      </div>
+      <pre><code id="s15-run-prompt">This project may have several parts that each run as their own process (for
+example a frontend and a backend). Read the README and CLAUDE.md, then:
+1. Tell me how many separate processes I need to run at the same time, and what
+   each one is (frontend, backend, worker, ...).
+2. For each, give me the exact commands to build (if needed) and to start it in
+   development, and which folder to run it in.
+3. Tell me which URL to open in my browser once everything is running.</code></pre>
+    </div>
+    <p>
+      You run each part in its <strong>own</strong> VS Code terminal, side by side, so they all keep running. Open the
+      first with <strong>Terminal → New Terminal</strong>; open more the same way (or click the <strong>split
+      terminal</strong> icon), and switch between them in the list on the right of the terminal panel. Start the
+      backend in one terminal and the frontend in another, then open the URL the agent gives you (often
+      <code>http://localhost:3000</code> or similar) -- your project is now running on your own machine.
+    </p>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>If it doesn't start, feed the exact error back to the agent.</strong> It will diagnose and fix. Most
+        first-run failures are a missing dependency, an unset <code>.env</code> value, or the database not running --
+        all quick fixes.
+      </p>
+    </div>
+
+    <h3>A9) Your everyday development loop</h3>
+    <p>
+      You're set up. From now on the loop is simple: describe a change to the agent, review the diff, approve it, run
+      the app, and -- <strong>often</strong> -- save your work to GitHub with a commit and a push. There are three ways
+      to do that last part; pick whichever fits how you work.
+    </p>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="How to commit and push">
+        <button type="button" class="tabs__tab" role="tab" data-tab="agent" aria-selected="true">With your AI agent</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="vscode" aria-selected="false">In VS Code</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="terminal" aria-selected="false">In the terminal</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="agent" data-active="true">
+          <p>
+            Just ask it ("commit and push what we changed"). Better still, make it automatic: add a short rule to your
+            project's <code>CLAUDE.md</code> (or <code>AGENTS.md</code>, which other agents read) so every agent commits
+            and syncs whenever it finishes a piece of work. Paste this into that file:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s15-agent-vc">Copy</button>
+            </div>
+            <pre><code id="s15-agent-vc">## Version control
+After you finish a piece of work and it runs, save it to GitHub without being
+asked:
+1. Stage the changed files (never .env or other secrets).
+2. Commit with a clear message (feat: / fix: / docs: / chore:).
+3. Run git fetch, then git pull --rebase to take in any remote changes.
+4. Run git push.
+Treat this as part of "done".</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="vscode">
+          <p>
+            Click the <strong>Source Control</strong> icon in the left sidebar (the branch-like icon,
+            <code>Ctrl+Shift+G</code>). It lists your changed files: type a commit message in the box at the top, click
+            <strong>Commit</strong> (it stages and commits), then click <strong>Sync Changes</strong> (the circular
+            arrows) to pull and push in one go.
+          </p>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="terminal">
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s15-daily">Copy</button>
+            </div>
+            <pre><code id="s15-daily">git add -A &amp;&amp; git commit -m "feat: describe what changed" &amp;&amp; git push</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Pushing regularly keeps GitHub as your single source of truth, so a local change is one <code>git push</code>
+        away from any server. This is where most future work will happen.
+      </p>
+    </div>
+
+    <h2 id="server">Option B -- your own server and domain</h2>
+    <p>
+      The goal: your app back online -- this time on a server <em>you</em> own, at a domain <em>you</em> own, over
+      HTTPS. The heavy lifting (installing the toolchain, deploying with Docker + Traefik) is exactly what you already
+      did in seminar 3, so most of Option B is <em>getting a server and a domain</em>; the deployment itself points
+      you back at seminar 3.
+    </p>
+
+    <h3>B1) Find a VPS: check your institution first</h3>
+    <p>
+      Before paying for anything, check whether your <strong>university or employer already offers virtual
+      servers</strong> -- many do, for free, to students and staff.
+    </p>
+    <ul>
+      <li>Open a <strong>helpdesk / IT ticket</strong> asking for a <strong>VPS (virtual private server)</strong> or a small VM for a personal project.</li>
+      <li>Ask for these specs (they mirror your course box): <strong>Ubuntu 24.04 LTS</strong>, <strong>2 vCPU</strong>, <strong>4 GB RAM</strong>, <strong>~40 GB SSD</strong>, a <strong>public IPv4 address</strong>, and <strong>root/sudo access</strong>.</li>
+      <li>Ask whether they can also provide or route a <strong>domain or subdomain</strong> to it -- some institutions will.</li>
+    </ul>
+    <p>If you get one, skip to <strong>B4</strong> (domain) -- or <strong>B6</strong> if they gave you a hostname too.</p>
+
+    <h3>B2) No institutional VPS? Create one on Hetzner</h3>
+    <p>
+      For this course we use <strong><a href="https://www.hetzner.com/cloud" target="_blank" rel="noopener noreferrer">Hetzner Cloud</a></strong> -- cheap, reliable, EU-based. Other providers work just as well; compare and pick what suits you:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Provider</th><th>Link</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Hetzner</strong> (recommended)</td><td><a href="https://www.hetzner.com/cloud" target="_blank" rel="noopener noreferrer">hetzner.com/cloud</a></td><td>affordable; a 2 vCPU / 4 GB tier; EU + US regions</td></tr>
+          <tr><td>DigitalOcean</td><td><a href="https://www.digitalocean.com" target="_blank" rel="noopener noreferrer">digitalocean.com</a></td><td>polished UI, lots of tutorials</td></tr>
+          <tr><td>Vultr</td><td><a href="https://www.vultr.com" target="_blank" rel="noopener noreferrer">vultr.com</a></td><td>many regions</td></tr>
+          <tr><td>Linode (Akamai)</td><td><a href="https://www.linode.com" target="_blank" rel="noopener noreferrer">linode.com</a></td><td>long-established</td></tr>
+          <tr><td>OVHcloud</td><td><a href="https://www.ovhcloud.com" target="_blank" rel="noopener noreferrer">ovhcloud.com</a></td><td>EU provider</td></tr>
+          <tr><td>Contabo</td><td><a href="https://contabo.com" target="_blank" rel="noopener noreferrer">contabo.com</a></td><td>cheap, generous RAM</td></tr>
+          <tr><td>AWS Lightsail</td><td><a href="https://aws.amazon.com/lightsail" target="_blank" rel="noopener noreferrer">aws.amazon.com/lightsail</a></td><td>fixed-price entry to AWS</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Create the server on Hetzner:</p>
+    <ol>
+      <li>Sign up at <a href="https://www.hetzner.com/cloud" target="_blank" rel="noopener noreferrer">hetzner.com/cloud</a> and open the <strong>Cloud Console</strong> (<a href="https://console.hetzner.cloud" target="_blank" rel="noopener noreferrer">console.hetzner.cloud</a>).</li>
+      <li><strong>New Project</strong> → name it (e.g. <code>dayvoice</code>) → <strong>Add Server</strong>.</li>
+      <li>Choose a <strong>Location</strong> near your users; <strong>Image: Ubuntu 24.04</strong>; <strong>Type:</strong> a shared-vCPU plan like <strong>CX22</strong> (2 vCPU / 4 GB) is plenty to start.</li>
+      <li>Under <strong>SSH keys</strong>, add your <strong>public key</strong> (<code>~/.ssh/id_ed25519.pub</code> from seminar 1) so you can log in without a password.</li>
+      <li><strong>Create &amp; Buy now.</strong> After a few seconds you get a <strong>public IPv4 address</strong> -- note it; it's your server's address for everything below.</li>
+    </ol>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Make sure the OS is Ubuntu.</strong> The whole course toolchain and seminar 3 assume
+        <strong>Ubuntu (24.04 LTS)</strong>. Pick the Ubuntu image, not Debian/CentOS/other, so the commands match.
+      </p>
+    </div>
+
+    <h3>B3) Optional shortcut: restore the course snapshot</h3>
+    <p>
+      Your configured course box (toolchain, Docker, Traefik, your deployed app) can be handed to you as a
+      <strong>snapshot/image</strong> so you don't rebuild it from scratch. If you'd like that, email
+      <strong>aibridge@pef.czu.cz</strong> from your student address, with your name and subdomain, and ask for your
+      server's snapshot or backup to be exported/transferred to your own server. They'll tell you what's possible and
+      how to import it (typically: they provide an image you boot your new server from, then you only re-point the
+      domain).
+    </p>
+    <p>
+      If you take this shortcut, once the snapshot is running you can jump to <strong>B4/B5</strong> (domain + DNS)
+      and skip most of seminar 3 -- the software is already there; you mainly swap <code>&lt;surname&gt;.aibr.cz</code>
+      for your own domain in the Traefik/app config.
+    </p>
+
+    <h3>B4) Buy a domain</h3>
+    <p>
+      A domain is your app's address (e.g. <code>dayvoice.app</code>). You rent it yearly from a
+      <strong>registrar</strong>. Any of these work:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Registrar</th><th>Link</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Cloudflare Registrar</td><td><a href="https://www.cloudflare.com/products/registrar/" target="_blank" rel="noopener noreferrer">cloudflare.com/products/registrar</a></td><td>at-cost pricing (no markup); needs a free Cloudflare account</td></tr>
+          <tr><td>Namecheap</td><td><a href="https://www.namecheap.com" target="_blank" rel="noopener noreferrer">namecheap.com</a></td><td>cheap, simple, beginner-friendly</td></tr>
+          <tr><td>Porkbun</td><td><a href="https://porkbun.com" target="_blank" rel="noopener noreferrer">porkbun.com</a></td><td>cheap, good UX</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Steps: search for a name, pick an available one (a <code>.com</code>, <code>.app</code>, or a country domain is
+      fine; ~10-15 €/yr), add it to the cart, and pay. You now have a domain and a <strong>DNS control panel</strong>
+      for it in the registrar's dashboard.
+    </p>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>In your own country there may be a local registrar</strong> that's cheaper or better for your national
+        domain (for a <code>.de</code>, <code>.fr</code>, <code>.pl</code>, <code>.cz</code>, … address). A quick
+        search for "domain registrar &lt;your country&gt;" will turn it up; the international registrars above work
+        everywhere too.
+      </p>
+    </div>
+
+    <h3>B5) Point DNS at your server (and add subdomains)</h3>
+    <p>
+      DNS is the system that maps a domain <strong>name</strong> to a server's <strong>IP address</strong>, so that
+      typing your domain reaches your box. Throughout B5-B6 we write your domain as <code>&lt;bought-domain&gt;</code>
+      -- picture it as <code>aibr.cz</code> and substitute the one you bought in B4.
+    </p>
+    <p>
+      <strong>Find your DNS panel first.</strong> DNS records are edited in your <strong>registrar's</strong>
+      dashboard (where you bought the domain in B4), not on the server. Log in there, open your domain, and look for a
+      section called <strong>DNS</strong>, <strong>DNS records</strong>, <strong>DNS management</strong>, or
+      <strong>Nameservers → Manage DNS</strong>. That's where you add the records below. (If the site offers to "park"
+      the domain or build a website for you, ignore that -- you only want the raw DNS records.)
+    </p>
+    <p>Add these records, all pointing at the <strong>IPv4 address</strong> of your server from B2:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Name/Host</th><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>A</code></td><td><code>@</code></td><td>your server IP</td><td>the root domain (<code>&lt;bought-domain&gt;</code>)</td></tr>
+          <tr><td><code>A</code></td><td><code>www</code></td><td>your server IP</td><td><code>www.&lt;bought-domain&gt;</code></td></tr>
+          <tr><td><code>A</code></td><td><code>*</code></td><td>your server IP</td><td><strong>any</strong> subdomain (<code>anything.&lt;bought-domain&gt;</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>(<code>@</code> usually means "the domain itself" in a DNS panel; a few registrars want that field left blank instead. <code>*</code> is a wildcard that matches every subdomain.)</p>
+    <p>
+      The wildcard <code>*</code> record is the trick that makes this like your course setup: <strong>one server, many
+      apps on subdomains.</strong> Because Traefik routes by hostname, you can serve several apps from the same box
+      just by choosing subdomains -- for example:
+    </p>
+    <ul>
+      <li><code>dayvoice.&lt;bought-domain&gt;</code> -- your main app</li>
+      <li><code>n8n.&lt;bought-domain&gt;</code> -- your automation workflows</li>
+      <li><code>api.&lt;bought-domain&gt;</code> -- your backend API</li>
+    </ul>
+    <p>
+      All three are <code>A</code> records (or covered by the <code>*</code> wildcard) pointing at the same IP;
+      Traefik sends each hostname to the right container.
+    </p>
+    <p><strong>Check the domain now points at your server.</strong> DNS changes take a little while to spread across the internet (to <em>propagate</em>) -- usually minutes, sometimes an hour or two. Verify with the <code>ping</code> command:</p>
+    <ol>
+      <li>Open a terminal (Windows: <strong>PowerShell</strong>; macOS / Ubuntu: <strong>Terminal</strong>).</li>
+      <li>Run <code>ping</code> against one of your names (replace <code>&lt;bought-domain&gt;</code>):</li>
+    </ol>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s15-ping">Copy</button>
+      </div>
+      <pre><code id="s15-ping">ping dayvoice.&lt;bought-domain&gt;</code></pre>
+    </div>
+    <ol start="3">
+      <li>Read the output. The first lines show the <strong>IP address</strong> the name resolved to (in brackets, or next to the host name). If that IP is your server's IPv4 from B2, DNS is working -- stop it with <code>Ctrl+C</code> (on Windows it sends four pings and stops by itself). If instead you see <em>"could not find host"</em>, <em>"unknown host"</em>, or <em>"Name or service not known"</em>, the records haven't propagated yet -- wait a few minutes and try again.</li>
+    </ol>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Make future changes faster:</strong> set a low <strong>TTL</strong> (e.g. 300 seconds) on the records.
+        You can also watch propagation worldwide with an online "DNS checker" (search that term).
+      </p>
+    </div>
+
+    <h3>B6) Set up the server and deploy -- follow seminar 3</h3>
+    <p>
+      From here, a fresh Ubuntu VPS with your domain pointing at it is <strong>exactly the starting point of
+      <a href="seminar_3.html" target="_blank" rel="noopener noreferrer">seminar 3</a></strong> -- so follow that
+      seminar to connect, install the toolchain, and deploy. Do the whole thing again, with these differences:
+    </p>
+    <ul>
+      <li><strong>Your repo is already built, not empty.</strong> In seminar 3 you cloned an empty skeleton; now you clone your <em>finished</em> app from GitHub. So you don't create a new repo -- you <code>git clone</code> the existing one and it comes with all its code.</li>
+      <li><strong>Use the repo's own docs to run it.</strong> Your project now has a <code>README</code> and <code>CLAUDE.md</code> describing how to build, configure, and run it on a server (you wrote them across the course). Point your agent at them: <em>"Read the README and CLAUDE.md and deploy this app on this server following its documented steps."</em></li>
+      <li><strong>Restore your data.</strong> Bring the dump you downloaded in section 2 onto the server (drag it into the VS Code Remote-SSH Explorer, or <code>scp</code> it up), then: <em>"Read assignment/database-recovery.md and import my data into the app's database on this server, following those steps."</em></li>
+      <li><strong>The domain is yours, not <code>&lt;surname&gt;.aibr.cz</code>.</strong> Everywhere seminar 3 (and your Traefik/app config) used the course subdomain, use <strong>your own domain</strong> from B4 instead. Update the domain in your deployment config and in <code>.env</code>, and let Traefik obtain HTTPS certificates for it via Let's Encrypt.</li>
+      <li><strong>Your SSH key is already on the box.</strong> You added it when you created the server (B2), so you can connect straight away -- no administrator step.</li>
+    </ul>
+    <p>
+      Work through seminar 3's sections on your new server: connect from VS Code over Remote-SSH, install your agent,
+      write the server-admin <code>CLAUDE.md</code>, install Git/Node/Python/Docker, clone your repo, and deploy with
+      Docker + Traefik. When Traefik has a certificate for your domain, open <code>https://dayvoice.&lt;bought-domain&gt;</code>
+      -- your project is live on infrastructure you own.
+    </p>
+
+    <h2 id="checkpoint">Checkpoint</h2>
+    <p>You've made your project independent of the course. You're done when <strong>at least one</strong> of these is true:</p>
+    <ul>
+      <li><strong>Local:</strong> the app runs at <code>http://localhost:...</code> on your computer, you can open the repo in VS Code and drive your agent (terminal or extension), and GitHub holds your latest code.</li>
+      <li><strong>Own server:</strong> the app is live over HTTPS at your own domain, on a VPS you control (institutional, Hetzner, or another provider), with DNS pointing at it.</li>
+      <li>Everything from the course server is safe on GitHub, and your data is exported (with <code>assignment/database-recovery.md</code> describing how to restore it).</li>
+    </ul>
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <div>
+        <p>
+          <strong>That's the course.</strong> You went from an empty server to a deployed, documented, on-brand
+          product -- and now it lives somewhere permanent, under your control. Keep building.
+        </p>
+        <p>
+          <strong>Stuck on any of this?</strong> Don't hesitate to reach out at
+          <strong>aibridge@pef.czu.cz</strong> -- we're always glad to hear from our students and happy to help you
+          get unstuck.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>
