@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Průvodce NIS2 pro AI Startupy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .tab-active {
+            border-bottom: 2px solid #0284c7;
+            color: #0284c7;
+            font-weight: bold;
+        }
+        .accordion-content {
+            transition: max-height 0.3s ease-in-out;
+            overflow: hidden;
+            max-height: 0;
+        }
+        .accordion-content.open {
+            max-height: 800px; /* Zvětšeno pro delší obsah s prompty */
+        }
+        .checkbox-custom:checked + label .check-icon {
+            opacity: 1;
+        }
+        .prompt-box {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            padding: 0.75rem;
+            border-radius: 0.375rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            border-left: 4px solid #0ea5e9;
+            white-space: pre-wrap; /* Zachování formátování */
+        }
+        .prompt-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 0.25rem;
+            display: block;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+<!-- Chosen Palette: Calm Harmony (Slate-50 background, Sky-600 & Emerald-500 accents, Slate-800 text) -->
+<!-- Application Structure Plan: The application uses a task-oriented dashboard layout. It begins with a high-level executive summary and compliance radar chart to immediately orient the user. It then flows into an interactive tab system separating Internal vs. Client-Facing impacts, addressing the prompt's core requirement. This is followed by a collapsible categorization of NIS2 rules to prevent information overload, and concludes with an interactive, actionable checklist that includes specific AI Agent prompts for technical tasks. -->
+<!-- Visualization & Content Choices: 
+     1. Radar Chart (Chart.js) -> Goal: Compare readiness across different NIS2 domains -> Interaction: Hover for exact scores -> Justification: Provides an immediate visual baseline. 
+     2. Doughnut Chart (Chart.js) -> Goal: Inform on overall compliance progress -> Interaction: Updates dynamically when checklist items are toggled -> Justification: Creates a feedback loop.
+     3. Tabbed Interface (Vanilla JS) -> Goal: Organize internal vs external rules -> Interaction: Click to toggle views -> Justification: Separates context cleanly.
+     4. Interactive Checklist with Prompts (Vanilla JS & HTML) -> Goal: Actionable steps and direct implementation tools -> Interaction: Checkboxes update progress; text selection for copying prompts -> Justification: Bridges the gap between legal theory and technical implementation via the user's AI agent. Confirming NO SVG/Mermaid used. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 font-bold text-xl text-sky-800">
+                <span class="text-2xl">🛡️</span> NIS2 AI Startup Navigátor
+            </div>
+            <div class="hidden sm:flex gap-4 text-sm font-medium text-slate-600">
+                <a href="#overview" class="hover:text-sky-600 transition">Přehled stavu</a>
+                <a href="#impact" class="hover:text-sky-600 transition">Analýza dopadů</a>
+                <a href="#rules" class="hover:text-sky-600 transition">Kategorie pravidel</a>
+                <a href="#action" class="hover:text-sky-600 transition">Akční plán s Prompty</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <section id="overview" class="bg-white rounded-xl shadow-sm p-6 md:p-8 border border-slate-100">
+            <h1 class="text-3xl font-bold text-slate-900 mb-4">Stav NIS2 pro AI Startupy (2026)</h1>
+            <p class="text-lg text-slate-700 leading-relaxed mb-6">
+                Vítejte v interaktivním dashboardu compliance (shody s předpisy). Směrnice NIS2 (Zákon o kybernetické bezpečnosti) je nyní přísně vymáhána v celé EU. Jako AI startup vyvíjející agentní workflow a automatizované nástroje jste pravděpodobně klasifikováni jako <strong>"Důležitý subjekt" (Important Entity - Poskytovatel digitálních služeb)</strong> nebo čelíte přísným <strong>požadavkům na bezpečnost dodavatelského řetězce (Supply Chain)</strong> od vašich firemních klientů. Tento nástroj převádí složité legislativní požadavky na konkrétní kroky pro zabezpečení vašich AI operací.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center mt-8">
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Radar rizik shody (Compliance Risk)</h3>
+                    <p class="text-sm text-slate-500 mb-4">Vizuální hodnocení aktuálních zranitelností napříč kritickými pilíři NIS2, specificky přizpůsobené pro AI infrastrukturu a autonomní agenty.</p>
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="p-4 bg-red-50 rounded-lg border-l-4 border-red-500">
+                        <h4 class="font-bold text-red-800">Kritická priorita: Hlášení incidentů (Incident Reporting)</h4>
+                        <p class="text-sm text-red-700">Anomálie AI (např. prompt injection způsobující únik dat) nyní spadají pod požadavek včasného varování (early warning) do 24 hodin.</p>
+                    </div>
+                    <div class="p-4 bg-amber-50 rounded-lg border-l-4 border-amber-500">
+                        <h4 class="font-bold text-amber-800">Vysoká priorita: Dodavatelský řetězec (Supply Chain)</h4>
+                        <p class="text-sm text-amber-700">Klienti budou před integrací auditovat původ trénovacích dat vašeho AI modelu a vaše bezpečnostní kontroly.</p>
+                    </div>
+                    <div class="p-4 bg-sky-50 rounded-lg border-l-4 border-sky-500">
+                        <h4 class="font-bold text-sky-800">Střední priorita: Odpovědnost vedení (Corporate Liability)</h4>
+                        <p class="text-sm text-sky-700">Členové vedení (C-level) čelí osobní odpovědnosti. Zajistěte, aby CEO/CTO absolvovali zdokumentované školení o kyber-AI hrozbách.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="impact">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-slate-900">Analýza duálního dopadu</h2>
+                <p class="text-slate-600 mt-2">Jak NIS2 ovlivňuje váš interní vývoj AI versus vaše závazky vůči klientům.</p>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="flex border-b border-slate-200">
+                    <button id="tab-internal" class="flex-1 py-4 text-center font-medium tab-active" onclick="switchTab('internal')">
+                        Interní tým & AI Ops (Vývoj)
+                    </button>
+                    <button id="tab-client" class="flex-1 py-4 text-center font-medium text-slate-500" onclick="switchTab('client')">
+                        Závazky vůči klientům (Externí)
+                    </button>
+                </div>
+                
+                <div id="content-internal" class="p-6 md:p-8 transition-opacity duration-300">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><span class="text-2xl">⚙️</span> Zabezpečení "AI Továrny"</h3>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center font-bold">1</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Řízení přístupu AI agentů (Access Control)</h4>
+                                <p class="text-slate-600 text-sm mt-1">NIS2 vyžaduje striktní řízení přístupu. Interní AI agenti musí fungovat na principu nejnižšího oprávnění (least-privilege) a využívat dočasná (ephemeral) pověření namísto pevně zakódovaných API klíčů.</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center font-bold">2</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Integrita trénovací pipeline (Data Poisoning)</h4>
+                                <p class="text-slate-600 text-sm mt-1">Ochrana proti otrávení dat. Implementace kryptografického podepisování pro trénovací datasety a váhy modelů je nyní považována za základní kybernetickou hygienu.</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center font-bold">3</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Povinné školení vedení</h4>
+                                <p class="text-slate-600 text-sm mt-1">Řídící orgány musí schválit opatření k řízení kybernetických bezpečnostních rizik a absolvovat specifická školení o kybernetických hrozbách spojených s AI.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div id="content-client" class="p-6 md:p-8 hidden transition-opacity duration-300">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><span class="text-2xl">🤝</span> Zvládnutí auditu dodavatelů</h3>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center font-bold">1</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Bezpečnostní dotazníky dodavatelského řetězce</h4>
+                                <p class="text-slate-600 text-sm mt-1">Očekávejte přísné audity. Musíte transparentně dokumentovat architekturu vašeho AI modelu, závislosti na třetích stranách (LLM API) a zásady uchovávání dat (Data Retention).</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center font-bold">2</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">SLA pro oznamování incidentů</h4>
+                                <p class="text-slate-600 text-sm mt-1">Pokud vaše AI služba zaznamená narušení (např. neoprávněné odhalení dat prostřednictvím chatbotu), jste právně vázáni to oznámit svým klientům v přísně stanovených lhůtách (často 24 hodin).</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center font-bold">3</div>
+                            <div>
+                                <h4 class="font-semibold text-slate-800">Kontinuita činností (Business Continuity) pro AI API</h4>
+                                <p class="text-slate-600 text-sm mt-1">Klienti, kteří spoléhají na vaše AI workflow pro své kritické operace, budou vyžadovat smluvní záruky týkající se dostupnosti (uptime), redundance a obnovy po havárii (disaster recovery) vašich AI koncových bodů.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="rules" class="bg-white rounded-xl shadow-sm p-6 md:p-8 border border-slate-100">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6">Kategorizované požadavky NIS2 pro AI</h2>
+            <p class="text-slate-600 mb-6">Kliknutím na kategorii rozbalíte specifická pravidla relevantní pro provoz AI.</p>
+            
+            <div class="space-y-3" id="accordion-container">
+            </div>
+        </section>
+
+        <section id="action" class="bg-slate-900 rounded-xl shadow-lg p-6 md:p-8 text-white">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2">
+                    <h2 class="text-2xl font-bold mb-2">Konkrétní akční plán & Prompty</h2>
+                    <p class="text-slate-400 mb-6">Sledujte cestu vašeho startupu ke shodě. Zaškrtnutím dokončených kroků aktualizujete své skóre připravenosti. <strong>Některé kroky obsahují prompty pro vašeho interního AI agenta.</strong></p>
+                    
+                    <div class="space-y-4" id="checklist-container">
+                    </div>
+                </div>
+                
+                <div class="flex flex-col items-center justify-start pt-8 bg-slate-800 rounded-xl p-6">
+                    <h3 class="text-lg font-semibold mb-4 text-slate-300">Skóre připravenosti</h3>
+                    <div class="chart-container" style="height: 250px; max-height: 250px;">
+                        <canvas id="progressChart"></canvas>
+                    </div>
+                    <p id="progress-text" class="mt-4 text-3xl font-bold text-emerald-400">0%</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-50 border-t border-slate-200 py-8 mt-12 text-center text-slate-500 text-sm">
+        <p>NIS2 AI Startup Navigátor &copy; 2026. Navrženo pro interaktivní průzkum předpisů.</p>
+    </footer>
+
+    <script>
+        const categoriesData = [
+            {
+                title: "1. Analýza rizik a bezpečnost IS (Risk Analysis)",
+                icon: "📊",
+                details: "Proveďte specializované modelování hrozeb pro AI systémy (např. pomocí rámce MITRE ATLAS). Zhodnoťte rizika prompt injection (injektáž výzvy), model inversion (inverze modelu) a data poisoning (otrávení dat). Implementujte Architekturu nulové důvěry (Zero Trust Architecture) pro všechna workflow AI agentů."
+            },
+            {
+                title: "2. Zvládání a hlášení incidentů (Incident Handling)",
+                icon: "🚨",
+                details: "Zaveďte automatizovaný systém protokolování (logging) pro interakce s AI. Vytvořte specializovaný CSIRT playbook pro anomálie AI. Zajistěte kapacitu pro odeslání 'včasného varování' (early warning) úřadům (NÚKIB) do 24 hodin od významného narušení bezpečnosti AI."
+            },
+            {
+                title: "3. Bezpečnost dodavatelského řetězce (Supply Chain)",
+                icon: "🔗",
+                details: "Auditujte všechny základní (foundational) modely a API, která používáte (např. OpenAI, Anthropic). Vyžadujte soulad s NIS2 od vašich poskytovatelů cloudu. Dokumentujte softwarový kusovník (SBOM) a AI kusovník (AIBOM) pro vaši platformu."
+            },
+            {
+                title: "4. Odpovědnost vedení (Corporate Accountability)",
+                icon: "🏛️",
+                details: "Zakladatelé/vedení musí formálně schválit bezpečnostní rámec pro AI. Vedení může nést osobní odpovědnost za hrubou nedbalost při zabezpečení AI aktiv. Naplánujte pololetní školení o bezpečnosti AI pro představenstvo."
+            },
+            {
+                title: "5. Kybernetická hygiena a kryptografie",
+                icon: "🔐",
+                details: "Vynuťte vícefaktorové ověřování (MFA) pro všechny vývojáře přistupující k AI pipelines. Používejte end-to-end šifrování pro citlivá data využívaná AI agenty. Implementujte striktní správu tajemství (secrets management) pro API klíče AI."
+            }
+        ];
+
+        // Definice kroků. Prompty jsou přidány jen tam, kde má smysl, aby agent zasahoval do kódu/systému dle zadání.
+        const actionSteps = [
+            { 
+                id: "step1", 
+                text: "Zmapovat všechna AI aktiva, workflow a API třetích stran používaná startupem.",
+                prompt: null // Spíše analytický úkol pro člověka
+            },
+            { 
+                id: "step2", 
+                text: "Implementovat centralizované a zabezpečené logování chyb a aktivit pro včasnou detekci incidentů (požadavek NIS2).",
+                prompt: `Na základě souboru AGENTS.md analyzuj aktuální stav logování v obou repozitářích (frontend i backend). 
+Cílem je zajistit shodu s NIS2 (Audit logy, detekce anomálií). 
+Úkoly:
+1. Navrhni a implementuj jednotný formát logování chyb a přístupů (strukturovaný JSON) na backendu.
+2. Loguj všechny interakce s externími AI modely (např. časy požadavků, status kódy, identifikátory uživatelů, ale NIKOLIV citlivá aplikační data/prompty kvůli privacy).
+3. Integruj ukládání logů do databáze (nebo navrhni lepší persistenci na VPS).
+4. Na frontendu zajisti bezpečné logování kritických klientských chyb a jejich odesílání na vyhrazený backendový endpoint.`
+            },
+            { 
+                id: "step3", 
+                text: "Zavést striktní správu tajemství (Secrets Management) pro API klíče.",
+                prompt: `Analyzuj repozitáře (backend i frontend) z hlediska nakládání s API klíči (zejména klíči k externím LLM službám a databázi).
+Cílem je shoda s NIS2 (Kybernetická hygiena a šifrování).
+Úkoly:
+1. Ověř, že v kódu nejsou žádné hardcoded klíče. Pokud ano, odstraň je.
+2. Nastav systém pro načítání konfigurace striktně ze systémových proměnných prostředí (.env), které nebudou součástí gitu.
+3. Přepiš části kódu, které pracují s API klíči, tak, aby klíče byly v paměti drženy po co nejkratší nutnou dobu a aby frontend nikdy neměl přímý přístup k tajným klíčům třetích stran (veškerá komunikace s LLM musí jít přes náš backend proxy).`
+            },
+            { 
+                id: "step4", 
+                text: "Implementovat obranu proti Prompt Injection (Ochrana AI vstupů).",
+                prompt: `Analyzuj backendové endpointy, které přijímají vstupy od uživatelů a posílají je do LLM.
+Cílem je shoda s NIS2 (Ochrana informačních systémů proti hrozbám specifickým pro AI).
+Úkoly:
+1. Implementuj validační a sanitační middleware před tím, než je payload odeslán do AI modelu.
+2. Zaveď omezení délky vstupu a kontrolu neočekávaných znaků.
+3. Nastav 'system prompt' obálku (pokud se používá), která explicitně instruuje LLM, aby ignoroval pokusy o přepsání instrukcí uživatelem.
+4. Přidej logování do databáze pro pokusy, které tento middleware vyhodnotí jako potenciální útok.`
+            },
+            { 
+                id: "step5", 
+                text: "Zpracovat formální plán reakce na incidenty (Incident Response Plan).",
+                prompt: null // Právní/procesní úkol
+            },
+            { 
+                id: "step6", 
+                text: "Implementovat Rate Limiting (Ochrana proti DoS na AI API).",
+                prompt: `Analyzuj backend aplikaci a nasazené API endpointy.
+Cílem je shoda s NIS2 (Zajištění dostupnosti a kontinuity služeb). AI endpoints jsou náchylné na vyčerpání zdrojů (finančních i výpočetních).
+Úkoly:
+1. Implementuj rate limiting (omezovač rychlosti požadavků) na backendu, specificky pro endpointy komunikující s LLM.
+2. Nastav limity na uživatele (nebo IP adresu) tak, aby se zabránilo zneužití (DDoS nebo bill-shock).
+3. V případě překročení limitu vrať korektní HTTP 429 status kód a uprav frontend, aby na tento stav uživatelsky přívětivě reagoval.`
+            }
+        ];
+
+        let radarChartInstance = null;
+        let progressChartInstance = null;
+        let completedSteps = 0;
+
+        function initAccordion() {
+            const container = document.getElementById('accordion-container');
+            categoriesData.forEach((cat, index) => {
+                const item = document.createElement('div');
+                item.className = 'border border-slate-200 rounded-lg overflow-hidden';
+                item.innerHTML = `
+                    <button class="w-full text-left px-4 py-4 bg-slate-50 hover:bg-slate-100 flex justify-between items-center focus:outline-none transition-colors" onclick="toggleAccordion(${index})">
+                        <span class="font-semibold text-slate-800 flex items-center gap-2">
+                            <span class="text-xl">${cat.icon}</span> ${cat.title}
+                        </span>
+                        <span id="icon-${index}" class="text-slate-400 transform transition-transform duration-200">▼</span>
+                    </button>
+                    <div id="content-${index}" class="accordion-content bg-white px-4 py-0 text-slate-600 text-sm leading-relaxed border-t border-transparent">
+                        <div class="py-4">${cat.details}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function toggleAccordion(index) {
+            const content = document.getElementById(`content-${index}`);
+            const icon = document.getElementById(`icon-${index}`);
+            const isOpen = content.classList.contains('open');
+            
+            document.querySelectorAll('.accordion-content').forEach((el, i) => {
+                el.classList.remove('open');
+                document.getElementById(`icon-${i}`).style.transform = 'rotate(0deg)';
+                el.previousElementSibling.classList.remove('border-slate-200');
+                el.previousElementSibling.classList.add('border-transparent');
+            });
+
+            if (!isOpen) {
+                content.classList.add('open');
+                icon.style.transform = 'rotate(180deg)';
+                content.previousElementSibling.classList.remove('border-transparent');
+                content.previousElementSibling.classList.add('border-slate-200');
+            }
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-internal').className = tab === 'internal' 
+                ? 'flex-1 py-4 text-center font-medium tab-active transition-colors' 
+                : 'flex-1 py-4 text-center font-medium text-slate-500 hover:text-slate-700 transition-colors border-b-2 border-transparent';
+            
+            document.getElementById('tab-client').className = tab === 'client' 
+                ? 'flex-1 py-4 text-center font-medium tab-active transition-colors' 
+                : 'flex-1 py-4 text-center font-medium text-slate-500 hover:text-slate-700 transition-colors border-b-2 border-transparent';
+
+            if (tab === 'internal') {
+                document.getElementById('content-internal').classList.remove('hidden');
+                document.getElementById('content-client').classList.add('hidden');
+            } else {
+                document.getElementById('content-internal').classList.add('hidden');
+                document.getElementById('content-client').classList.remove('hidden');
+            }
+        }
+
+        function initChecklist() {
+            const container = document.getElementById('checklist-container');
+            actionSteps.forEach((step, index) => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'flex flex-col p-4 rounded-lg bg-slate-800 border border-slate-700 transition-colors hover:border-slate-500';
+                
+                let promptHtml = '';
+                if (step.prompt) {
+                    promptHtml = `
+                        <div class="mt-3 ml-8">
+                            <span class="prompt-label">Prompt pro AI Agenta:</span>
+                            <div class="prompt-box select-all cursor-text">${step.prompt}</div>
+                        </div>
+                    `;
+                }
+
+                stepDiv.innerHTML = `
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <div class="relative flex items-center mt-1">
+                            <input type="checkbox" class="opacity-0 absolute h-5 w-5 cursor-pointer checkbox-custom" onchange="updateProgress(this)">
+                            <div class="bg-slate-900 border-2 border-slate-500 rounded w-5 h-5 flex flex-shrink-0 justify-center items-center focus-within:border-sky-500 transition-colors">
+                                <span class="check-icon opacity-0 text-emerald-400 text-sm font-bold transition-opacity">✓</span>
+                            </div>
+                        </div>
+                        <span class="text-slate-200 text-base font-medium step-text transition-all">${step.text}</span>
+                    </label>
+                    ${promptHtml}
+                `;
+                container.appendChild(stepDiv);
+            });
+        }
+
+        function updateProgress(checkbox) {
+            const textSpan = checkbox.closest('label').querySelector('span.step-text');
+            
+            if (checkbox.checked) {
+                completedSteps++;
+                textSpan.classList.add('line-through', 'text-slate-500');
+                textSpan.classList.remove('text-slate-200');
+            } else {
+                completedSteps--;
+                textSpan.classList.remove('line-through', 'text-slate-500');
+                textSpan.classList.add('text-slate-200');
+            }
+            
+            const total = actionSteps.length;
+            const percentage = Math.round((completedSteps / total) * 100);
+            
+            document.getElementById('progress-text').innerText = `${percentage}%`;
+            
+            if (progressChartInstance) {
+                progressChartInstance.data.datasets[0].data = [completedSteps, total - completedSteps];
+                
+                if (percentage === 100) {
+                    progressChartInstance.data.datasets[0].backgroundColor = ['#10b981', '#1e293b']; // Zelená při 100%
+                } else {
+                    progressChartInstance.data.datasets[0].backgroundColor = ['#0ea5e9', '#1e293b']; // Modrá jinak
+                }
+                
+                progressChartInstance.update();
+            }
+        }
+
+        function initCharts() {
+            Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+            Chart.defaults.color = '#64748b';
+
+            const radarCtx = document.getElementById('radarChart').getContext('2d');
+            radarChartInstance = new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'Zvládání incidentů',
+                        'Dodavatelský řetězec',
+                        'Správa zranitelností AI',
+                        'Odpovědnost vedení',
+                        'Kyber-hygiena (MFA/Krypto)'
+                    ],
+                    datasets: [{
+                        label: 'Současná úroveň připravenosti',
+                        data: [20, 40, 30, 60, 80],
+                        backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                        borderColor: 'rgba(2, 132, 199, 1)',
+                        pointBackgroundColor: 'rgba(2, 132, 199, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(2, 132, 199, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0, 0, 0, 0.05)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                            pointLabels: {
+                                font: { size: 11 },
+                                color: '#475569'
+                            },
+                            ticks: {
+                                display: false,
+                                min: 0,
+                                max: 100,
+                                stepSize: 20
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.raw + '% Shoda';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const progressCtx = document.getElementById('progressChart').getContext('2d');
+            progressChartInstance = new Chart(progressCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hotovo', 'Zbývá'],
+                    datasets: [{
+                        data: [0, actionSteps.length],
+                        backgroundColor: ['#0ea5e9', '#1e293b'],
+                        borderWidth: 0,
+                        cutout: '80%'
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    },
+                    animation: { animateScale: true, animateRotate: true }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initAccordion();
+            initChecklist();
+            initCharts();
+        });
+    </script>
+</body>
+</html>

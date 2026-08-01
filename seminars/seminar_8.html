@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 8 — Automating around your app with n8n</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 8</span>
+      <h1 class="unit__title">Automating around your app with n8n</h1>
+      <p class="unit__lede">
+        Install n8n beside your app, put it behind the same Traefik for free HTTPS, and build the
+        app-connected workflow from your brief — a trigger, an OpenAI step, and a result that flows back to
+        your app.
+      </p>
+    </header>
+
+    <p>
+      Your app is live and smart. In this seminar you add an <strong>automation layer</strong> next to it with
+      <strong>n8n</strong> -- a tool where you build workflows by connecting ready-made blocks in the browser
+      instead of writing scripts. You install n8n in Docker beside your app, put it behind the same Traefik so
+      it gets HTTPS for free, and then build the <strong>n8n workflow you designed in your brief</strong> -- the
+      one that connects <em>to your app</em>, so your app can trigger the automation or the automation can act
+      back on the app.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_7.html" target="_blank" rel="noopener noreferrer">Seminar 7</a> finished (or <a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a> if you skipped the local-LLM detour): your app is deployed at <code>https://&lt;surname&gt;.aibr.cz</code> with Docker + Traefik in place, and you are connected to the server in VS Code (Remote-SSH).</li>
+          <li>Your <strong>OpenAI API key</strong> (course spreadsheet, same one from <a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a>) -- the AI step in your workflow uses it.</li>
+          <li>Your <strong><code>project-brief.md</code></strong>: back in <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">seminar 2</a> the spec coach co-designed one <strong>n8n workflow</strong> with you. That is what we build here.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li><strong>n8n running in Docker</strong> in its own <code>~/n8n</code> directory, reachable over HTTPS at <code>https://&lt;surname&gt;.aibr.cz/n8n</code> -- the same domain as your app, on a subpath -- via the shared Traefik network.</li>
+      <li>A first <strong>"hello" workflow</strong> built by hand, so you know the n8n UI (triggers, nodes, expressions, running, activation).</li>
+      <li><strong>Your app connected to n8n</strong>: a touchpoint in the app that triggers a workflow, an <strong>OpenAI</strong> step inside it, and the result written back (to your app's API or a file).</li>
+      <li>An updated <strong><code>~/CLAUDE.md</code></strong> recording the n8n service and the workflow.</li>
+    </ul>
+
+    <h2>1) Quick check</h2>
+    <p>Connect to the server in VS Code (Remote-SSH), open a terminal in your repository, and confirm the ground is in place:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s8-check">Copy</button>
+      </div>
+      <pre><code id="s8-check">cd ~/&lt;repo&gt;
+docker --version &amp;&amp; docker compose version
+docker ps                            # frontend, backend, traefik running
+curl -I https://&lt;surname&gt;.aibr.cz    # HTTP/2 200 over HTTPS</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If the app is not live, finish <a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a>
+        (deployment) first. n8n rides on the Traefik that deployment set up.
+      </p>
+    </div>
+
+    <h2>2) Why n8n</h2>
+    <p>
+      <strong>n8n</strong> is an automation tool you assemble in the browser from ready-made blocks. Instead of
+      writing a script, you drag <strong>nodes</strong> onto a canvas and wire them together -- one node fetches
+      an email, the next calls an AI model, a third appends a row to a spreadsheet. For most common services
+      (Gmail, Google Sheets, Slack, Notion, OpenAI, and hundreds more) the integration is already built, so you
+      do not deal with auth, SDKs, or API details yourself.
+    </p>
+    <p>
+      For this course n8n is interesting for two reasons: you build a real automation fast, and you drop an LLM
+      into it with one node.
+    </p>
+    <p>Typical shapes -- notice how many involve <em>your app</em>:</p>
+    <ul>
+      <li><strong>App event -> AI -> action.</strong> A user submits a form (or creates a record) in your app; the app calls n8n, an LLM classifies or drafts a reply, and the result is stored or a notification is sent.</li>
+      <li><strong>Schedule -> your app's API -> AI -> report.</strong> Every morning n8n reads data from your app's API, has an LLM summarise it, and emails you the digest.</li>
+      <li><strong>Inbound email -> structured data.</strong> A new invoice email is parsed by an LLM into fields and appended to Google Sheets, the PDF saved to Drive.</li>
+      <li><strong>Service -> service.</strong> New Calendar event -> task in Notion; new Stripe customer -> row in a sheet plus a welcome email.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>This is exactly the workflow the spec coach sketched with you in
+        <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">seminar 2</a></strong> -- a trigger, an
+        AI step, a tool (Gmail / Sheets / Slack), and a path back to your app. Open your
+        <code>project-brief.md</code> and re-read that section now; it is your build target for section 9.
+      </p>
+    </div>
+
+    <h2>3) How n8n connects to your app</h2>
+    <p>
+      The point of this seminar is the <strong>link between n8n and the app you already built</strong>. There
+      are two directions, and your brief's workflow uses one (or both):
+    </p>
+    <ul>
+      <li><strong>App -> n8n (the app triggers the workflow).</strong> Your app calls an n8n <strong>webhook</strong> when something happens -- a form is submitted, a button is pressed, a record is created. n8n does the heavy part (LLM, third-party tools) and the app stays thin.</li>
+      <li><strong>n8n -> app (the automation acts on the app).</strong> n8n runs on a <strong>schedule</strong> or an external trigger, then calls <strong>your app's API</strong> to read or write data -- generating a daily summary, enriching a record, posting a result back.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Architecture for the app -> n8n direction.</strong> The frontend calls <strong>your
+        backend</strong> (e.g. <code>POST /api/contact</code>), and the backend forwards the request to the
+        <strong>n8n webhook</strong>. The backend is a thin proxy -- all the logic (LLM, storage) lives in n8n.
+        This keeps the browser from ever calling a different domain, so you avoid CORS problems and never expose
+        the webhook URL to the client.
+      </p>
+    </div>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>No natural link in your app?</strong> If your project genuinely has nothing to automate around,
+        that is fine -- build a <strong>standalone workflow</strong> instead (e.g. classify incoming email, or a
+        morning AI brief on a schedule). You will practise every n8n skill the same way; you just skip the
+        app-side prompt in section 9. See the note there.
+      </p>
+    </div>
+
+    <h2>4) Install n8n in Docker, beside your app</h2>
+    <p>
+      We install n8n <strong>next to</strong> your app -- its own directory, its own <code>docker-compose.yml</code>.
+      That way n8n does not mix with your app's code (it stays out of your git repo) and you can start or stop it
+      independently. It joins the <strong>same Docker network as Traefik</strong>, which routes the <code>/n8n</code>
+      path of your existing domain to it -- so HTTPS and routing to <code>https://&lt;surname&gt;.aibr.cz/n8n</code>
+      are handled automatically, with <strong>no new subdomain and no second certificate</strong>.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Why a subpath, not a subdomain?</strong> Your app already answers on
+        <code>&lt;surname&gt;.aibr.cz</code>, and the course DNS is a single wildcard <code>*.aibr.cz</code> -- which
+        covers <code>&lt;surname&gt;.aibr.cz</code> but <strong>not</strong> a deeper name like
+        <code>n8n.&lt;surname&gt;.aibr.cz</code> (a wildcard matches exactly one label, and the app's TLS certificate
+        does not cover it either). Hanging n8n off the <code>/n8n</code> path of the domain you already have means no
+        new DNS record, no new certificate, and one less moving part. Traefik simply sends requests for
+        <code>/n8n</code> to n8n and everything else to your app.
+      </p>
+    </div>
+
+    <p>On the server, create a directory for n8n and start Claude Code in it:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s8-install-dir">Copy</button>
+      </div>
+      <pre><code id="s8-install-dir">mkdir -p ~/n8n
+cd ~/n8n
+claude</code></pre>
+    </div>
+    <p>Paste this prompt:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-install-prompt">Copy</button>
+      </div>
+      <pre><code id="s8-install-prompt">In the current directory (~/n8n) set up n8n as a standalone Docker service that
+attaches to the Traefik reverse proxy already running for my app. Do NOT start
+the container yet -- just prepare the configuration so I can review it.
+
+First find the external Docker network Traefik uses and the Let's Encrypt
+certificate resolver name -- read them from my app's compose file in ~/&lt;repo&gt;
+(docker-compose.yml) and from ~/CLAUDE.md. Do not guess; reuse the same network
+and resolver.
+
+Create:
+
+1. docker-compose.yml with an n8n service:
+   - image: docker.n8n.io/n8nio/n8n (latest stable)
+   - container_name: n8n
+   - restart: always
+   - named volume n8n_data -&gt; /home/node/.n8n
+   - attached to the existing Traefik network (external: true)
+   - do NOT publish port 5678 to the host (reachable only through Traefik)
+
+2. Environment for the service (n8n served from the /n8n subpath of my
+   existing domain, NOT a subdomain):
+   - N8N_HOST=&lt;surname&gt;.aibr.cz
+   - N8N_PORT=5678
+   - N8N_PROTOCOL=https
+   - N8N_PATH=/n8n/                            (leading + trailing slash required)
+   - N8N_EDITOR_BASE_URL=https://&lt;surname&gt;.aibr.cz/n8n/
+   - WEBHOOK_URL=https://&lt;surname&gt;.aibr.cz/n8n/
+   - GENERIC_TIMEZONE=Europe/Prague
+   - TZ=Europe/Prague
+   - N8N_SECURE_COOKIE=true
+   - N8N_BASIC_AUTH_ACTIVE=true
+   - N8N_BASIC_AUTH_USER and N8N_BASIC_AUTH_PASSWORD read from .env
+     (do not hardcode the values in docker-compose.yml)
+
+3. Traefik labels for routing + HTTPS:
+   - traefik.enable=true
+   - a router matching Host `&lt;surname&gt;.aibr.cz` AND PathPrefix `/n8n` on the
+     websecure entrypoint
+   - give this router a HIGHER priority than my app's router, so `/n8n` wins
+     over the app's catch-all Host rule
+   - do NOT add a StripPrefix middleware -- n8n serves itself from /n8n
+     (N8N_PATH), so Traefik must forward the full /n8n/... path unchanged
+   - TLS via the SAME Let's Encrypt resolver my app already uses -- this reuses
+     the certificate already issued for &lt;surname&gt;.aibr.cz, so no new cert is
+     requested
+   - traefik.http.services.n8n.loadbalancer.server.port=5678
+
+4. A .env file with two variables, values left empty for me to fill:
+   - N8N_BASIC_AUTH_USER
+   - N8N_BASIC_AUTH_PASSWORD
+
+5. Update ~/CLAUDE.md: add n8n to the "Deployed applications" section
+   (the https://&lt;surname&gt;.aibr.cz/n8n URL, path to the compose file, the
+   volume, how to log in).
+
+Domain: &lt;surname&gt;.aibr.cz   (n8n lives on the /n8n subpath)</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Replace <code>&lt;surname&gt;</code> with your real subdomain (the same one as your app) and
+        <code>&lt;repo&gt;</code> with your app's directory name.
+      </p>
+    </div>
+
+    <h2>5) Set the login credentials</h2>
+    <p>
+      In the VS Code file tree open <code>~/n8n/.env</code> and fill in the username and password you will use to
+      reach n8n:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-env">Copy</button>
+      </div>
+      <pre><code id="s8-env">N8N_BASIC_AUTH_USER=admin
+N8N_BASIC_AUTH_PASSWORD=&lt;a-strong-password&gt;</code></pre>
+    </div>
+    <p>Save (<code>Ctrl+S</code>).</p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Store this password somewhere safe (a password manager) -- you need it on every visit. This Basic Auth
+        sits <strong>in front of</strong> n8n; you also set an n8n account password on first login (next
+        section).
+      </p>
+    </div>
+
+    <h2>6) Launch and verify</h2>
+    <p>Back in Claude Code (still in <code>~/n8n</code>), start it and let the agent confirm it is healthy:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-launch-prompt">Copy</button>
+      </div>
+      <pre><code id="s8-launch-prompt">Start n8n with docker compose up -d in the current directory, then verify and fix
+until it is healthy:
+
+1. The n8n container is running and not restart-looping (docker ps, STATUS column).
+2. n8n logs are free of errors (docker logs n8n).
+3. Traefik picked up the new router (docker logs &lt;traefik-container&gt; | grep -i n8n).
+4. https://&lt;surname&gt;.aibr.cz/n8n/ responds (curl -I) -- expect HTTP 401 (Basic
+   Auth) or 200, definitely not 404 or 502.
+5. The app itself is unaffected: https://&lt;surname&gt;.aibr.cz/ still serves the
+   app (the new /n8n router must not shadow the app's Host rule).
+6. The HTTPS certificate is valid -- the same one already issued for
+   &lt;surname&gt;.aibr.cz (no new certificate is created for a subpath).
+
+If anything fails, diagnose it from the logs (both Traefik and n8n) and fix it,
+then re-verify.</code></pre>
+    </div>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        Because n8n reuses the certificate your app already has for <code>&lt;surname&gt;.aibr.cz</code>, there is
+        normally no new-certificate wait. If you do see a TLS error, it usually means the app's own certificate
+        isn't issued yet -- finish <a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a>
+        first.
+      </p>
+    </div>
+
+    <h2>7) Log in and build a first workflow</h2>
+    <p>Open <code>https://&lt;surname&gt;.aibr.cz/n8n</code> in your browser.</p>
+    <ol>
+      <li>The browser first asks for <strong>Basic Auth</strong> -- enter the username and password from <code>.env</code>.</li>
+      <li>n8n then runs a short first-time setup (owner name, email, an n8n account password). Fill it in and continue to the main screen.</li>
+    </ol>
+    <p>Now build a trivial workflow just to prove the canvas works -- the real one comes in section 9:</p>
+    <ol>
+      <li>In the left menu open <strong>Workflows</strong> -> <strong>Create Workflow</strong> (top right). An empty canvas opens.</li>
+      <li>Click <strong>Add first step</strong> in the middle. The trigger panel opens.</li>
+      <li>Choose <strong>Trigger manually</strong> (shown as <em>When clicking 'Execute workflow'</em>). The node lands on the canvas.</li>
+      <li>Hover the right edge of the trigger -- a <strong>+</strong> appears. Click it, search for and add <strong>Edit Fields (Set)</strong>.</li>
+      <li>In the <strong>Edit Fields</strong> node: leave <strong>Mode</strong> on <strong>Manual Mapping</strong>; under <strong>Fields to Set</strong> click <strong>Add Field</strong> and set <strong>Name</strong> <code>message</code>, <strong>Type</strong> <code>String</code>, <strong>Value</strong> <code>Hello from n8n!</code>; close the panel with the ✕.</li>
+      <li>Click <strong>Save</strong> (top right, or <code>Ctrl+S</code>) and give the workflow any name.</li>
+      <li>Click <strong>Execute workflow</strong> at the bottom. Both nodes should get a green outline.</li>
+      <li>Click the <strong>Edit Fields</strong> node -- the <strong>OUTPUT</strong> panel shows:
+        <div class="code-block">
+          <div class="code-block__header">
+            <span class="code-block__lang">json</span>
+            <button type="button" class="code-block__copy" data-copy="s8-hello-output">Copy</button>
+          </div>
+          <pre><code id="s8-hello-output">[
+  {
+    "message": "Hello from n8n!"
+  }
+]</code></pre>
+        </div>
+      </li>
+    </ol>
+    <p>If the run went green and the output matches, n8n works and you know the basic loop.</p>
+
+    <h2>8) The n8n concepts you'll use</h2>
+    <p>Before wiring n8n to your app, here are the building blocks the next section relies on.</p>
+    <p><strong>Triggers</strong> -- the first node, deciding <em>when</em> a workflow runs. Under <strong>On a trigger</strong> you'll find:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Trigger</th><th>Runs when</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Trigger manually</strong></td><td>you click Execute -- handy for debugging</td></tr>
+          <tr><td><strong>On a schedule</strong></td><td>a Cron expression / interval fires (e.g. <code>0 7 * * *</code>)</td></tr>
+          <tr><td><strong>On webhook call</strong></td><td>a public HTTPS URL receives an HTTP request -- this is how <strong>your app triggers n8n</strong></td></tr>
+          <tr><td><strong>On form submission</strong></td><td>n8n hosts a form under its own URL (<code>/n8n/form/...</code>)</td></tr>
+          <tr><td>Integration triggers</td><td><em>On new email (Gmail)</em>, <em>On new row (Sheets)</em>, <em>On new message (Slack)</em>, ...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      <strong>Adding and wiring nodes</strong> -- hover a node's right edge for the <strong>+</strong>, click,
+      search (<code>openai</code>, <code>http</code>, <code>set</code>, <code>merge</code>, <code>if</code>), and
+      pick a node; it connects with a line. Drag to move, <code>Delete</code> to remove, <code>Ctrl+C</code>/<code>V</code>
+      to copy. Branch by running <strong>+</strong> from one node into two different followers.
+    </p>
+    <p>
+      <strong>Configuring a node</strong> -- clicking a node opens its detail, usually with
+      <strong>Credentials</strong> (stored once, reused), <strong>Parameters</strong> (what it does -- URL,
+      model, sheet name), and <strong>Options</strong> (timeout, retry). To use data from earlier nodes, switch
+      a field to <strong>Expression</strong> mode and reference values as <code>{{ $json.fieldName }}</code> or
+      <code>{{ $('Node Name').item.json.field }}</code>; n8n shows a live preview on the right.
+    </p>
+    <p>
+      <strong>Running and debugging</strong> -- <strong>Execute step</strong> on an open node runs up to that
+      node; <strong>Execute workflow</strong> runs the whole thing from the trigger. Green outline = OK, red =
+      error; the <strong>OUTPUT</strong> panel shows each node's data. <strong>Executions</strong> in the left
+      menu keeps the full run history.
+    </p>
+    <p>
+      <strong>Activation</strong> -- a workflow with a real trigger (Webhook, Schedule) only fires once you flip
+      <strong>Inactive -> Active</strong> (top right). Manual triggers don't need it.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        A webhook has <strong>two</strong> URLs: a <strong>Test</strong> URL (only while the editor is open and
+        you click <em>Listen for test event</em>) and a <strong>Production</strong> URL (only when the workflow
+        is Active). Use Test while building, Production once it's live. On this setup both URLs sit under the
+        subpath, e.g. <code>https://&lt;surname&gt;.aibr.cz/n8n/webhook/...</code>.
+      </p>
+    </div>
+
+    <h2>9) Connect n8n to your app</h2>
+    <p>
+      This is the main event: build the workflow from your <code>project-brief.md</code> and wire it to your
+      app. We do it in <strong>two prompts</strong> through Claude Code -- one for the app side, one for the n8n
+      side -- so there is almost no manual clicking in the n8n UI.
+    </p>
+    <p>
+      The worked example below is a <strong>contact form</strong>: the app gains a <code>/contact</code> page
+      that posts a message to the backend, the backend forwards it to an n8n webhook, n8n has OpenAI draft a
+      polite reply, and the result is stored. <strong>Adapt the prompts to your brief's actual workflow</strong>
+      -- the trigger, the AI step, and the destination are yours to change.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Standalone-workflow path.</strong> If your app has no natural hook (section 3), skip
+        <strong>Prompt 1</strong> and jump to <strong>Prompt 2</strong>, replacing the webhook trigger with a
+        <strong>Schedule</strong> trigger and dropping the app-callback -- e.g. "every morning at 7:00, fetch an
+        RSS feed, have OpenAI summarise it, and email me." Everything else (the OpenAI credential, activation,
+        testing) is identical.
+      </p>
+    </div>
+
+    <h3>Prompt 1 -- the touchpoint in your app</h3>
+    <p>Prepare the OpenAI key and an n8n API key first (the second prompt needs both):</p>
+    <ul>
+      <li><strong>n8n API key:</strong> in n8n, click your avatar / initials at the bottom of the left menu -> <strong>Settings</strong> -> <strong>n8n API</strong> -> <strong>Create an API key</strong>. Copy it (shown once).</li>
+      <li><strong>OpenAI API key:</strong> the one from <a href="seminar_6.html" target="_blank" rel="noopener noreferrer">seminar 6</a> / the course spreadsheet.</li>
+    </ul>
+    <p>Open <code>~/n8n/.env</code> in VS Code and add both:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-n8n-env">Copy</button>
+      </div>
+      <pre><code id="s8-n8n-env">N8N_API_KEY=&lt;your-n8n-api-key&gt;
+OPENAI_API_KEY=&lt;your-openai-key&gt;</code></pre>
+    </div>
+    <p>Now, on the server in your app's repository:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s8-p1-dir">Copy</button>
+      </div>
+      <pre><code id="s8-p1-dir">cd ~/&lt;repo&gt;
+claude</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-p1-prompt">Copy</button>
+      </div>
+      <pre><code id="s8-p1-prompt">Add a contact form to this app (adapt to my project-brief.md workflow if it
+differs -- same shape: a UI touchpoint that posts to the backend, which forwards
+to an n8n webhook). First read the project structure and visual style so the new
+parts match the rest of the app -- do not guess the tech stack, detect it.
+
+1. Frontend -- a new /contact page with a form (name, email, message). Show a
+   sensible success/error message after submit, and add a link in the main nav.
+   Style it like the rest of the app.
+
+2. Backend -- an endpoint POST /api/contact that accepts JSON, validates it, and
+   forwards it as JSON to the URL in the env var N8N_CONTACT_WEBHOOK_URL. No other
+   logic -- n8n does the rest. Return 200 on success, 502 if n8n is unreachable.
+
+3. Add N8N_CONTACT_WEBHOOK_URL to .env.example (empty value + a short comment).
+   Leave it empty in .env for now; we fill it after the workflow exists.
+
+4. Run the app locally and confirm /contact renders and the form looks right.
+
+5. Commit with a descriptive message and push. Follow CLAUDE.md (test-driven,
+   lint clean, Conventional Commits).</code></pre>
+    </div>
+    <p>Open <code>/contact</code> locally and check the look. If something is off, correct it with a short follow-up.</p>
+
+    <h3>Prompt 2 -- the n8n workflow + end-to-end test</h3>
+    <p>Run this on the server, from your home directory:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s8-p2-dir">Copy</button>
+      </div>
+      <pre><code id="s8-p2-dir">cd ~
+claude</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s8-p2-prompt">Copy</button>
+      </div>
+      <pre><code id="s8-p2-prompt">Goal: connect my app to n8n. The app already has /contact, whose backend forwards
+JSON to N8N_CONTACT_WEBHOOK_URL. Build the workflow that receives that webhook,
+has OpenAI write a polite draft reply, and stores the result. Do the whole n8n
+setup programmatically -- no clicking in the n8n UI.
+
+Before you start, read ~/CLAUDE.md, ~/n8n/, and ~/&lt;repo&gt; for context. The secrets
+are in ~/n8n/.env -- never print them to logs or commit them.
+
+1. Create ~/data/contact-form.csv with a sensible header (date, name, email,
+   message, suggested reply). You create the file now; n8n only appends rows.
+   The n8n container runs as UID 1000, so ~/data and the CSV must be writable by
+   UID 1000 (typically chown -R 1000:1000 ~/data after creating it).
+
+2. Bind-mount ~/data as /data inside the n8n container (edit
+   ~/n8n/docker-compose.yml), restart n8n, and confirm the file is visible and
+   writable from inside (docker exec).
+
+3. In n8n, create an OpenAI credential (from OPENAI_API_KEY) and a workflow
+   "Contact form -&gt; AI draft". Three nodes: a Webhook (path "contact-form",
+   method POST), an OpenAI node that writes a short, polite reply to the message,
+   and a node that appends a row to /data/contact-form.csv (date, name, email,
+   message, suggested reply). Then activate the workflow.
+
+   For the setup use the most reliable path -- either the n8n REST API
+   (https://&lt;surname&gt;.aibr.cz/n8n/api/v1/, header X-N8N-API-KEY from ~/n8n/.env)
+   or the n8n CLI inside the container (docker exec n8n n8n import:workflow /
+   import:credentials from JSON you prepare). Pick node names, the OpenAI model,
+   and the CSV-write method based on what the current n8n version does reliably
+   (some file-append nodes are buggy -- if you hit that, use an alternative such
+   as an Execute Command shell append).
+
+4. Put the webhook Production URL into the app's .env (N8N_CONTACT_WEBHOOK_URL)
+   and restart the backend. Confirm the URL sits under the subpath, i.e.
+   https://&lt;surname&gt;.aibr.cz/n8n/webhook/contact-form -- not a bare /webhook/
+   path, which would 404 through Traefik.
+
+5. End-to-end test (curl only, no clicking):
+   - POST a test message to /api/contact
+   - confirm a correct new row with a non-empty AI reply landed in the CSV
+   - confirm in n8n Executions that the run succeeded
+   - send a second test with different data to be sure
+
+6. Update ~/CLAUDE.md with /contact, the webhook URL, the CSV file, and the new
+   workflow.
+
+Domain: &lt;surname&gt;.aibr.cz   (n8n on the /n8n subpath)
+App repository: &lt;repo&gt;</code></pre>
+    </div>
+    <p>When it finishes, open the workflow in the n8n UI and see how Claude Code built it. <strong>Executions</strong> shows both test runs.</p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Want n8n to write back into your app instead of a CSV?</strong> If your app has (or you add) an
+        endpoint like <code>POST /api/contact/reply</code>, point the final node at that endpoint instead of the
+        file. That is the <strong>n8n -> app</strong> direction from section 3 -- the automation feeding results
+        straight back into your application.
+      </p>
+    </div>
+
+    <h2>10) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>n8n runs in <code>~/n8n</code> as its own Docker service and is reachable at <code>https://&lt;surname&gt;.aibr.cz/n8n</code> over HTTPS (shared Traefik network, reusing the app's certificate -- no manual certificate work).</li>
+      <li>The <code>n8n_data</code> volume persists workflows and credentials across a container restart.</li>
+      <li>You built and ran a first workflow by hand and know the UI (triggers, nodes, expressions, running, activation).</li>
+      <li>Your app and n8n are connected: a touchpoint triggers a workflow, an <strong>OpenAI</strong> step runs inside it, and the result is stored (CSV or your app's API).</li>
+      <li>The end-to-end test passes and both runs show in <strong>Executions</strong>.</li>
+      <li><code>~/CLAUDE.md</code> records the n8n service and the workflow.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you go further into agents: <strong>MCP servers</strong> (tools your coding agent
+        and other AI clients can call) and <strong>personal AI agents</strong> that run on your server and talk
+        to you through a chat.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

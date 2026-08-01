@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digitální právo EU & ČR – srovnání, časová osa a vizualizace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('ai_bridge_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (stored === 'dark' || stored === 'light') ? stored : (prefersDark ? 'dark' : 'light');
+                document.documentElement.dataset.theme = theme;
+            } catch (err) {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.dataset.theme = 'dark';
+                }
+            }
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%222%22%20fill%3D%22%23047857%22/%3E%3Ctext%20x%3D%228%22%20y%3D%2211%22%20font-family%3D%22Inter%2C%20Arial%2C%20sans-serif%22%20font-size%3D%228%22%20text-anchor%3D%22middle%22%20fill%3D%22%23FFFFFF%22%3E%C2%A7%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html { color-scheme: light; }
+        html[data-theme='dark'] { color-scheme: dark; }
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+            background-color: #FDFBF8;
+            color: #1f2937;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        html[data-theme='dark'] body {
+            background-color: #0F172A;
+            color: #E5E7EB;
+        }
+        html[data-theme='dark'] .surface { background-color: #1F2937; border-color: #374151; }
+        html[data-theme='dark'] .surface-2 { background-color: #111827; border-color: #374151; }
+        html[data-theme='dark'] .muted { color: #CBD5F5; }
+        html[data-theme='dark'] .sub { color: #9CA3AF; }
+        html[data-theme='dark'] table.cmp-table th { background-color: #111827; color: #E5E7EB; }
+        html[data-theme='dark'] table.cmp-table td { border-color: #374151; }
+        html[data-theme='dark'] .chip { background: #1F2937; border-color: #374151; color: #E5E7EB; }
+        html[data-theme='dark'] .chip:hover { background: #374151; }
+        html[data-theme='dark'] .chip.active { color: #0F172A; }
+        html[data-theme='dark'] .heatmap-cell-empty { background: #1F2937 !important; border-color: #374151; }
+
+        .surface { background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.75rem; }
+        .surface-2 { background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 0.5rem; }
+        .muted { color: #4b5563; }
+        .sub { color: #6b7280; }
+
+        /* Filter chips */
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            color: #374151;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .chip:hover { background: #f3f4f6; }
+        .chip.active {
+            color: #ffffff;
+            border-color: transparent;
+        }
+        .chip .dot {
+            width: 0.55rem; height: 0.55rem; border-radius: 999px;
+            background: currentColor; opacity: 0.55;
+        }
+        .chip.active .dot { opacity: 1; background: #fff; }
+
+        /* Comparison table */
+        .cmp-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.875rem;
+        }
+        .cmp-table th, .cmp-table td {
+            padding: 0.75rem 0.85rem;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .cmp-table th {
+            background: #f3f4f6;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .cmp-table th.feat-col { min-width: 11rem; }
+        .cmp-table td.feat-label {
+            font-weight: 600;
+            background: #f9fafb;
+            white-space: nowrap;
+        }
+        html[data-theme='dark'] .cmp-table td.feat-label { background: #111827; }
+
+        .reg-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.45rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #fff;
+        }
+
+        /* Timeline */
+        #timelineChart { max-height: 460px; }
+        .timeline-legend {
+            display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem;
+            font-size: 0.78rem; margin-top: 0.5rem;
+        }
+        .timeline-legend .item {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.15rem 0.5rem; border-radius: 999px;
+            background: #f3f4f6;
+        }
+        html[data-theme='dark'] .timeline-legend .item { background: #1F2937; }
+        .swatch { width: 0.7rem; height: 0.7rem; border-radius: 999px; display:inline-block; }
+
+        /* Heatmap */
+        .heatmap {
+            display: grid;
+            gap: 6px;
+            overflow-x: auto;
+        }
+        .heatmap-cell {
+            min-height: 38px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px;
+            font-size: 0.72rem; font-weight: 600;
+            text-align: center;
+            padding: 0.25rem 0.4rem;
+            border: 1px solid transparent;
+        }
+        .heatmap-cell-empty { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; }
+        .heatmap-cell-yes { color: #fff; }
+        .heatmap-cell-partial { color: #1f2937; }
+        html[data-theme='dark'] .heatmap-cell-partial { color: #0F172A; }
+        .heatmap-row-label { font-size: 0.78rem; font-weight: 600; align-self:center; padding-right: 0.5rem; }
+
+        /* Status pill */
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.15rem 0.55rem; border-radius: 999px;
+            font-size: 0.72rem; font-weight: 600;
+        }
+        .status-effective { background: #dcfce7; color: #166534; }
+        .status-phased { background: #fef3c7; color: #92400e; }
+        .status-proposal { background: #fee2e2; color: #991b1b; }
+        .status-mixed { background: #e0e7ff; color: #3730a3; }
+        html[data-theme='dark'] .status-effective { background: rgba(34,197,94,0.15); color: #4ade80; }
+        html[data-theme='dark'] .status-phased { background: rgba(245,158,11,0.18); color: #fbbf24; }
+        html[data-theme='dark'] .status-proposal { background: rgba(239,68,68,0.18); color: #f87171; }
+        html[data-theme='dark'] .status-mixed { background: rgba(129,140,248,0.18); color: #a5b4fc; }
+
+        /* Detail card */
+        .detail-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+        .detail-card:hover { transform: translateY(-2px); box-shadow: 0 10px 18px rgba(0,0,0,0.06); }
+
+        details summary { cursor: pointer; }
+        details[open] summary { margin-bottom: 0.5rem; }
+
+        .faq-callout {
+            background:
+                radial-gradient(circle at top left, rgba(16, 185, 129, 0.14), transparent 34rem),
+                linear-gradient(135deg, rgba(4, 120, 87, 0.10), rgba(99, 102, 241, 0.08));
+            border: 1px solid rgba(4, 120, 87, 0.20);
+            border-radius: 0.75rem;
+        }
+        html[data-theme='dark'] .faq-callout {
+            background:
+                radial-gradient(circle at top left, rgba(16, 185, 129, 0.12), transparent 32rem),
+                linear-gradient(135deg, rgba(6, 78, 59, 0.45), rgba(49, 46, 129, 0.28));
+            border-color: rgba(52, 211, 153, 0.22);
+        }
+        .faq-step {
+            position: relative;
+            padding-left: 2.2rem;
+        }
+        .faq-step::before {
+            content: attr(data-step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1.55rem;
+            height: 1.55rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            background: #047857;
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .faq-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.65rem;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        html[data-theme='dark'] .faq-item {
+            background: #111827;
+            border-color: #374151;
+        }
+        .faq-item summary {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.1rem;
+            font-weight: 700;
+            list-style: none;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after {
+            content: '+';
+            flex: 0 0 auto;
+            width: 1.5rem;
+            height: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            background: #ecfdf5;
+            color: #047857;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .faq-item[open] summary::after { content: '−'; }
+        html[data-theme='dark'] .faq-item summary::after {
+            background: rgba(16,185,129,0.16);
+            color: #6ee7b7;
+        }
+        .faq-answer {
+            padding: 0 1.1rem 1rem;
+            color: #4b5563;
+            font-size: 0.94rem;
+            line-height: 1.65;
+        }
+        html[data-theme='dark'] .faq-answer { color: #CBD5F5; }
+        .faq-answer a { color: #047857; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+        html[data-theme='dark'] .faq-answer a { color: #6ee7b7; }
+        .notebook-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            border-radius: 999px;
+            background: #047857;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 0.72rem 1rem;
+            box-shadow: 0 10px 22px rgba(4, 120, 87, 0.18);
+        }
+        .notebook-link:hover { background: #065f46; }
+
+        .scroll-x { overflow-x: auto; }
+        .scroll-x::-webkit-scrollbar { height: 8px; }
+        .scroll-x::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        html[data-theme='dark'] .scroll-x::-webkit-scrollbar-thumb { background: #4b5563; }
+
+        .theme-toggle {
+            border: 1px solid #d1d5db; border-radius: 999px;
+            padding: 0.3rem 0.7rem; font-size: 0.8rem; cursor: pointer; background:#fff;
+        }
+        html[data-theme='dark'] .theme-toggle { background: #1F2937; border-color: #374151; color: #E5E7EB; }
+
+        @media (max-width: 640px) {
+            .cmp-table { font-size: 0.78rem; }
+            .cmp-table th, .cmp-table td { padding: 0.5rem 0.5rem; }
+        }
+    </style>
+</head>
+
+<body class="antialiased min-h-screen flex flex-col">
+
+    <header class="surface border-b sticky top-0 z-40" style="border-radius:0;">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
+                    style="background:#047857;">§</div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold leading-tight">Digitální právo EU &amp; ČR</h1>
+                    <p class="text-xs sub">Srovnání · časová osa · vizualizace · stav květen 2026</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/" class="theme-toggle">← Zpět</a>
+                <button id="themeBtn" class="theme-toggle" aria-label="Přepnout motiv">🌓 Motiv</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow space-y-12">
+
+        <!-- INTRO -->
+        <section>
+            <h2 class="text-2xl md:text-3xl font-bold mb-3">Šest digitálních předpisů, jedna srovnávací plocha</h2>
+            <p class="muted max-w-4xl">
+                Tato stránka pokrývá <strong>GDPR</strong>, <strong>AI Akt</strong>, <strong>NIS2</strong>,
+                <strong>Chat Control / CSAR</strong>, <strong>autorské právo AI obsahu</strong> a
+                <strong>český národní rámec digitálního práva</strong>. Použijte filtry vlevo k zúžení
+                tématu nebo vlastnosti — všechny tabulky, časová osa i vizualizace se aktualizují živě.
+            </p>
+        </section>
+
+        <!-- FILTERS -->
+        <section class="surface p-5 md:p-6">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-bold text-sm uppercase tracking-wider sub mb-2">Témata (předpisy)</h3>
+                    <div id="topicFilters" class="flex flex-wrap gap-2"></div>
+                    <div class="mt-2 text-xs sub">
+                        Klikni pro zapnutí/vypnutí. <button id="topicAll" class="underline">Vybrat vše</button>
+                        · <button id="topicNone" class="underline">Žádné</button>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm uppercase tracking-wider sub mb-2">Vlastnosti (sloupce / aspekty)</h3>
+                    <div id="featureFilters" class="flex flex-wrap gap-2"></div>
+                    <div class="mt-2 text-xs sub">
+                        <button id="featAll" class="underline">Vybrat vše</button>
+                        · <button id="featNone" class="underline">Žádné</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DETAIL CARDS (per regulation) -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-4">Karty předpisů</h2>
+            <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- COMPARISON TABLE -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Srovnávací tabulka</h2>
+            <p class="text-sm sub mb-3">Vlevo vlastnost, sloupce odpovídají aktivním tématům.</p>
+            <div class="surface scroll-x">
+                <table class="cmp-table" id="cmpTable"></table>
+            </div>
+        </section>
+
+        <!-- TIMELINE -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Interaktivní časová osa</h2>
+            <p class="text-sm sub mb-3">
+                Každý řádek = jeden předpis. Bod = klíčová událost (návrh, schválení, účinnost, sankce,
+                dílčí milník). Najeď kurzorem pro popis. Filtruj v sekci výše.
+            </p>
+            <div class="surface p-4">
+                <div style="position:relative; height: 460px;">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+                <div id="timelineLegend" class="timeline-legend"></div>
+                <p class="text-xs sub mt-3">
+                    Typy událostí: <strong>návrh</strong>, <strong>politická dohoda / přijetí</strong>,
+                    <strong>publikace / vstup v platnost</strong>, <strong>aplikace povinností</strong>,
+                    <strong>vymáhání / pokuta</strong>, <strong>ČR transpozice / orgán</strong>.
+                </p>
+            </div>
+        </section>
+
+        <!-- SANCTIONS CHART -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Maximální sankce (€)</h2>
+            <p class="text-sm sub mb-3">
+                Srovnání horních pásem pokut. Zobrazeno v milionech €; procento z globálního obratu vedle sloupce.
+            </p>
+            <div class="surface p-4">
+                <div style="position:relative; height: 360px;">
+                    <canvas id="sanctionsChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURE HEATMAP -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Mapa vlastností (heatmap)</h2>
+            <p class="text-sm sub mb-3">
+                Které předpisy zavádějí kterou povinnost? Tmavě = ano, světle = částečně, prázdné = ne.
+            </p>
+            <div class="surface p-4">
+                <div id="heatmap" class="heatmap scroll-x"></div>
+                <div class="flex flex-wrap items-center gap-4 mt-4 text-xs sub">
+                    <span class="inline-flex items-center gap-1.5"><span class="swatch" style="background:#047857;"></span> Ano</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="swatch" style="background:#fbbf24;"></span> Částečně / nepřímo</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="swatch" style="background:#e5e7eb;border:1px solid #d1d5db;"></span> Ne / mimo rozsah</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENFORCEMENT TIMELINE (cumulative) -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Hustota událostí v čase</h2>
+            <p class="text-sm sub mb-3">
+                Počet legislativních a vymáhacích milníků za rok napříč filtrovanými předpisy. Ukazuje,
+                kdy regulace digitální sféry zhustila tempo.
+            </p>
+            <div class="surface p-4">
+                <div style="position:relative; height: 320px;">
+                    <canvas id="yearHistogram"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- KEY DATES UPCOMING -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Co teprve přijde (květen 2026 →)</h2>
+            <p class="text-sm sub mb-3">Budoucí milníky filtrovaných předpisů, seřazené chronologicky.</p>
+            <div id="upcomingList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="space-y-5">
+            <div class="faq-callout p-5 md:p-6">
+                <div class="grid lg:grid-cols-[1.4fr_0.9fr] gap-6 items-center">
+                    <div>
+                        <p class="text-sm font-bold uppercase tracking-wider sub mb-2">FAQ a konzultace</p>
+                        <h2 class="text-xl md:text-2xl font-bold mb-3">Jak se v digitálním právu rychle zorientovat</h2>
+                        <p class="muted max-w-3xl">
+                            Odpovědi níže převádějí srovnávací data do praktických rozhodnutí: kdy řešit GDPR,
+                            AI Akt, NIS2, Chat Control, autorské právo AI výstupů a český národní rámec. Pro
+                            průběžné dotazy k podkladům použijte také připojený NotebookLM sheet.
+                        </p>
+                    </div>
+                    <div class="surface p-4">
+                        <p class="font-bold mb-2">NotebookLM sheet</p>
+                        <p class="text-sm sub mb-4">
+                            Otevře pracovní poznámkový list s podklady k této stránce. Můžete ho kdykoli použít
+                            pro vlastní otázky, shrnutí a porovnání témat.
+                        </p>
+                        <a class="notebook-link w-full sm:w-auto" href="https://notebooklm.google.com/notebook/3c8b3b8c-837e-4ae3-a67f-12bb52393d40" target="_blank" rel="noopener noreferrer">
+                            Otevřít NotebookLM sheet ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="surface p-5 md:p-6">
+                <h3 class="font-bold text-lg mb-4">Rychlá rozhodovací mapa</h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="faq-step" data-step="1">
+                        <p class="font-bold">Zpracováváte osobní údaje?</p>
+                        <p class="text-sm sub mt-1">Začněte u GDPR: právní titul, transparentnost, DPIA, incidenty a zpracovatelské smlouvy.</p>
+                    </div>
+                    <div class="faq-step" data-step="2">
+                        <p class="font-bold">Používáte nebo dodáváte AI?</p>
+                        <p class="text-sm sub mt-1">Určete roli podle AI Aktu, rizikovou kategorii, povinnosti transparentnosti a AI gramotnost.</p>
+                    </div>
+                    <div class="faq-step" data-step="3">
+                        <p class="font-bold">Provozujete digitální službu?</p>
+                        <p class="text-sm sub mt-1">Prověřte NIS2, dodavatelský řetězec, řízení rizik, hlášení incidentů a odpovědnost vedení.</p>
+                    </div>
+                    <div class="faq-step" data-step="4">
+                        <p class="font-bold">Publikujete AI obsah?</p>
+                        <p class="text-sm sub mt-1">Řešte autorská práva, licence nástrojů, označování syntetického obsahu a spotřebitelská pravidla.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-4">
+                <details class="faq-item" open>
+                    <summary>Jak poznám, který předpis je pro mě první priorita?</summary>
+                    <div class="faq-answer">
+                        Začněte podle dopadu na vaši službu. Osobní údaje typicky spouštějí GDPR, AI funkce AI Akt,
+                        digitální infrastruktura a cloudové služby NIS2, komunikace a hosting mohou být dotčeny CSAR
+                        po jeho případném přijetí. Český národní rámec doplňuje pracovní právo, spotřebitelská pravidla,
+                        odpovědnost za škodu, autorské právo a české adaptační zákony.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Je AI Akt už účinný, nebo jde pořád jen o budoucí povinnosti?</summary>
+                    <div class="faq-answer">
+                        AI Akt je platné nařízení s postupnou účinností. Některé povinnosti už běží, zejména zákazy
+                        vybraných praktik a AI gramotnost od 2. února 2025. Další povinnosti nabíhají podle typu systému,
+                        modelu a role subjektu. Proto je vhodné nejdříve mapovat AI use-cases a určit, zda jste
+                        poskytovatel, zavádějící subjekt, dovozce, distributor nebo provozovatel GPAI.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Co znamená NIS2 pro běžnou českou firmu se SaaS nebo cloudovou službou?</summary>
+                    <div class="faq-answer">
+                        NIS2 a český zákon o kybernetické bezpečnosti řeší, zda organizace spadá do regulovaného
+                        sektoru, jaký má režim povinností a jak řídí rizika. Prakticky jde o samoidentifikaci,
+                        bezpečnostní opatření, práci s dodavateli, školení vedení, evidenci aktiv, řízení přístupů,
+                        kontinuitu provozu a vícefázové hlášení incidentů.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Kdy potřebuji řešit GDPR vedle AI Aktu?</summary>
+                    <div class="faq-answer">
+                        Kdykoli AI systém pracuje s osobními údaji. AI Akt řeší bezpečnost, transparentnost a řízení
+                        rizik AI systému, zatímco GDPR řeší právní titul, minimalizaci údajů, informování subjektů,
+                        práva subjektů, DPIA a předávání mimo EU. U citlivých nebo rozsáhlých dat se oba režimy typicky
+                        doplňují, nikoli nahrazují.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Co je Chat Control / CSAR a mám s ním teď něco dělat?</summary>
+                    <div class="faq-answer">
+                        CSAR je stále návrh evropského nařízení a jeho finální podoba není k 18. květnu 2026 přijata.
+                        Sledovat by ho měli hlavně provozovatelé hostingu, messagingu, VoIP, webmailu, aplikačních
+                        obchodů a služeb, kde se řeší detekce, oznamování a odstraňování materiálu spojeného se
+                        zneužíváním dětí. Pro současný compliance plán je vhodné držet ho jako legislativní riziko,
+                        ne jako hotovou povinnost.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Kdo vlastní výstupy z generativní AI?</summary>
+                    <div class="faq-answer">
+                        Samotný AI výstup nemusí být chráněn autorským právem, pokud v něm chybí dostatečný lidský
+                        tvůrčí vklad. Prakticky rozhodují tři vrstvy: podmínky konkrétního AI nástroje, míra lidského
+                        autorství a riziko, že výstup zasahuje do práv třetích osob. U komerčního použití dokumentujte
+                        zadání, úpravy, použité nástroje a licence vstupů.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Jak používat tuto stránku při přípravě compliance plánu?</summary>
+                    <div class="faq-answer">
+                        Nejprve zapněte jen relevantní témata ve filtrech, potom projděte karty předpisů, srovnávací
+                        tabulku a heatmapu. Časová osa ukáže termíny a budoucí milníky. Pro detailní práci s dotazy,
+                        shrnutím zdrojů a porovnáním oblastí otevřete
+                        <a href="https://notebooklm.google.com/notebook/3c8b3b8c-837e-4ae3-a67f-12bb52393d40" target="_blank" rel="noopener noreferrer">NotebookLM sheet</a>.
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>Nahrazuje FAQ právní poradenství?</summary>
+                    <div class="faq-answer">
+                        Ne. FAQ je orientační vzdělávací vrstva nad srovnávací stránkou. U konkrétního produktu,
+                        veřejné zakázky, bezpečnostního incidentu, přeshraničního předávání dat nebo nasazení
+                        vysoce rizikové AI je potřeba právní a technická analýza podle skutečného provozního stavu.
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- SOURCES -->
+        <section>
+            <h2 class="text-xl md:text-2xl font-bold mb-2">Zdroje a další čtení</h2>
+            <div id="sourcesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+    </main>
+
+    <footer class="surface-2 border-t mt-12 py-6 text-center text-sm sub">
+        <p>Informativní přehled — nenahrazuje právní poradenství. Stav k 18. květnu 2026.</p>
+        <p class="mt-1">
+            Zdrojové markdown soubory v adresáři <code>law/</code>.
+        </p>
+    </footer>
+
+    <script src="law.js"></script>
+</body>
+</html>

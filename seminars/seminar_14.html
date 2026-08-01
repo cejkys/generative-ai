@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 14 — Design systems and presentations: on-brand outputs about your project</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Jump navigation (anchor chips) — same tokens as the rest
+     ============================================================ */
+  .jumpnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.25rem 0;
+  }
+
+  .jumpnav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .jumpnav a:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+    scroll-margin-top: 1rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 14</span>
+      <h1 class="unit__title">Design systems and presentations: on-brand outputs about your project</h1>
+      <p class="unit__lede">
+        Turn your repository into polished, on-brand outputs — a presentation you can actually give, plus
+        one-pagers, posters, and docs — using Claude Code, Claude Design, and a shared design system.
+      </p>
+    </header>
+
+    <p>
+      You built the app, deployed it, hardened it, and mapped the law around it. Now the last mile that every real
+      product needs: <strong>telling its story</strong>. This seminar turns
+      <em>your repository</em> into polished, on-brand outputs -- first a <strong>presentation</strong> you can
+      actually stand up and give, plus one-pagers, posters, docs, and more. Two engines do the work:
+      <strong>Claude Code</strong> (the agent inside your repo, from seminars 1-13) and <strong>Claude Design</strong>
+      (<code>claude.ai/design</code> -- a browser tool where you describe UI and an agent builds it live in React).
+      What makes every output look like <em>your</em> product instead of a template is a <strong>design system</strong>.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Prerequisites:</strong> a deployed app from the earlier seminars, reachable at
+        <code>https://&lt;surname&gt;.aibr.cz</code>, and shell access to that server -- the setup step installs
+        packages with <code>sudo</code> and serves files through your reverse proxy. Nothing here is destructive.
+      </p>
+    </div>
+
+    <h2 id="design-system">1) The big idea -- a design system is code, Claude Design is the viewer</h2>
+    <p>
+      A <strong>design system</strong> is the reusable visual language of your app expressed as
+      <strong>code</strong>: <strong>tokens</strong> (colors, type, spacing, radii) plus
+      <strong>components</strong> (button, card, input, nav). It lives <em>in your repository</em>, next to the app
+      that uses it.
+    </p>
+    <p>
+      <strong>Claude Design</strong> (<code>claude.ai/design</code>) is a separate, browser-based tool: you prompt an
+      agent ("build me a settings screen") and it renders working UI live from real React. Out of the box it uses
+      generic components -- but point it at <em>your</em> design system and every screen, deck, or poster it produces
+      is on-brand and made of your real parts.
+    </p>
+    <p>The two tools are <strong>two lenses on the same design-system code</strong>, not two places you copy between:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>Claude Code</th><th>Claude Design</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Where</strong></td><td>your terminal, inside the repo</td><td>the browser (<code>claude.ai/design</code>)</td></tr>
+          <tr><td><strong>You use it to</strong></td><td><em>develop</em> -- build and change the app and its components</td><td><em>design</em> -- lay out new screens, decks, and assets visually</td></tr>
+          <tr><td><strong>Works on</strong></td><td>the real files, real data, ships to production</td><td>a live canvas, throwaway sample data, exports to code/PDF</td></tr>
+          <tr><td><strong>The bridge</strong></td><td><code>/design-sync</code> pushes your components <strong>up</strong> so Design builds with them</td><td>you can pull a Design project's files back <strong>down</strong> into the repo</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>The one idea that removes most confusion:</strong> the design system is <em>code in a repo</em>;
+        Claude Design is a <em>consumer</em> of it, not a second copy. So you don't switch repos by mood -- you keep
+        coding in the repo and periodically <strong>sync</strong> so the browser tool sees the latest. Both routes
+        in the next section leave the <strong>design system and the app together in one repository</strong> -- the
+        recommended shape for a solo project.
+      </p>
+    </div>
+
+    <h2 id="routes">2) Two routes to a design system</h2>
+    <p>
+      You need a design system before the on-brand outputs pay off, and you want it in <strong>both places</strong> --
+      in your repo (so the app and your outputs use it) and in Claude Design (so the browser agent builds with it).
+      Pick the route that matches where you are; each one ends with the system in both places.
+      <strong>Route A is preferred and more likely for this course</strong> -- your brand should live in your repo.
+      Route B is for when you'd rather start in the browser.
+    </p>
+
+    <h3>A) Build it in your repo, then push up (preferred)</h3>
+    <p>Ask Claude Code to distil a design system out of the app you already built, then sync it to Claude Design:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-route-a">Copy</button>
+      </div>
+      <pre><code id="s14-route-a">Read my CLAUDE.md files. Extract a design system from this app into a
+dedicated folder (e.g. src/design-system/ or packages/ui/).
+1. Pull the real values already in the app into design TOKENS: a colors.css /
+   tokens file (brand colors, neutrals, semantic states), the type scale,
+   spacing, radii, and shadows. Do not invent new values -- read them from the
+   existing styles.
+2. Collect the genuinely reusable UI into named COMPONENTS (Button, Card,
+   Input, Badge, Nav) with a small variant/prop API, kept presentational
+   (no data fetching).
+3. Add a short README describing the tokens and how to use the components.
+Follow CLAUDE.md; keep it building. Commit and push.</code></pre>
+    </div>
+    <p>Then, from the repo, run the sync command:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-sync">Copy</button>
+      </div>
+      <pre><code id="s14-sync">/design-sync</code></pre>
+    </div>
+    <p>
+      <code>/design-sync</code> compiles your components and uploads them to a <strong>design-system project</strong>
+      on <code>claude.ai/design</code>. From then on, the Design agent builds with <em>your</em> Button, Card, and
+      colors. <strong>Your system now lives in both places</strong> -- source of truth in the repo, mirrored in the
+      browser.
+    </p>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong><code>/design-sync</code> pushes the component library, not a finished artifact.</strong> It uploads
+        your reusable parts (buttons, cards, tokens) so the browser agent can <em>build</em> with them -- it does not
+        beam a finished deck or page into the browser. It also shines only when the design system is a clear
+        component library (ideally with a build step or a Storybook). If your app is mostly static HTML/CSS with no
+        components (like these seminar pages), there is nothing to compile -- just sync the <strong>tokens and
+        CSS</strong>, or build in the browser (Route B) and pull the look down.
+      </p>
+    </div>
+
+    <h3>B) Create it in the browser, then pull it down</h3>
+    <p>
+      If you'd rather design visually first, build the system in Claude Design, then bring it into the repo so the
+      app and the outputs share one source of truth.
+    </p>
+    <p><strong>0) Create one in the browser (skip if you already have it).</strong> In <code>claude.ai/design</code>, paste:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-route-b-create">Copy</button>
+      </div>
+      <pre><code id="s14-route-b-create">Create a design system for &lt;app name&gt;. Define brand colors (a primary, neutrals,
+and semantic success / warning / danger), a type scale, spacing, and radii, then
+a core set of components -- Button, Card, Input, Badge, and Nav -- each with a
+few sensible variants. Keep it clean and modern.</code></pre>
+    </div>
+    <p><strong>1) Pull it down into the repo.</strong> Back in Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-route-b">Copy</button>
+      </div>
+      <pre><code id="s14-route-b">Read my "&lt;project name&gt;" design system from Claude Design and bring it into
+this repo under src/design-system/.
+1. Import its tokens (colors, type, spacing) as a CSS/tokens file and wire it
+   into the app's global styles.
+2. Recreate its components in this project's framework, matching names and
+   variants.
+3. Add a README noting this mirrors the "&lt;project name&gt;" Claude Design project,
+   so future changes stay in sync. Keep the app building. Commit and push.</code></pre>
+    </div>
+    <p>
+      Either route lands you in the same place: <strong>one repo with the design system and app together, plus a
+      matching project in Claude Design</strong> you can design against.
+    </p>
+
+    <h2 id="presentation">3) A presentation about your app -- Claude Code + open-source tools</h2>
+    <p>
+      The headline output is a presentation you can stand up and give. This route is <strong>pure Claude Code and
+      has nothing to do with Claude Design</strong> -- Claude Design builds decks visually in the browser (that's
+      section 4). Here you stay in your repo, install a handful of <strong>open-source tools</strong> (Beamer,
+      Pandoc, Marp, reveal.js, python-pptx), and let a <strong>Claude Code subagent</strong> drive them to build and
+      publish decks straight from your code.
+    </p>
+    <p>
+      You'll do it in four moves: <strong>create the subagent</strong> once, <strong>understand how it picks a
+      story</strong>, <strong>install the toolchains</strong> once, then <strong>generate a deck with each
+      tool</strong>.
+    </p>
+
+    <h3>1) Create a "presenter" subagent</h3>
+    <p>
+      A <strong>subagent</strong> is a specialised Claude Code agent with its own instructions and tools, saved in
+      <code>.claude/agents/</code>. You define it once; from then on "make a deck" runs the same playbook without you
+      re-explaining it. Run <code>/agents</code> in Claude Code and choose <strong>Create new agent</strong> (or
+      create the file <code>.claude/agents/presenter.md</code> yourself) with the content below. Create it in your
+      project <strong>on the server where your app is deployed</strong> -- that's where Claude Code will build and
+      publish the decks. This step only writes the file; nothing runs yet. These instructions <em>are</em> the whole
+      playbook -- analysis, audience logic, and publishing rules -- so the agent carries them into every build:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-subagent">Copy</button>
+      </div>
+      <pre><code id="s14-subagent">---
+name: presenter
+description: Builds and publishes on-brand slide decks about THIS project (Beamer, Pandoc, Marp, reveal.js, python-pptx). Use whenever asked to make a presentation, deck, or poster from the repo.
+tools: Bash, Read, Write, Edit, Glob, Grep
+---
+You build and publish presentations about THIS repository. Work in three phases.
+
+ANALYSIS (always first):
+- Read AGENTS.md / CLAUDE.md and inspect the repo: README, manifests, routes,
+  UI, docs, tests, and data files.
+- Classify the project from real signals:
+    startup / product     -&gt; landing page, auth, billing, marketing copy, product UI
+    scientific / research -&gt; notebooks, datasets, .bib, papers, numpy/scipy stack
+    internal tool         -&gt; admin panels, ops scripts, no public marketing
+    open-source library   -&gt; public API, examples, docs site, package config
+- Infer the most likely AUDIENCE and pick the matching narrative:
+    startup    -&gt; investor / demo-day pitch: problem, why now, solution, demo, traction, the ask
+    scientific -&gt; conference talk: motivation, method, experiments, results, limitations, future work
+    internal   -&gt; stakeholder review: goals, what changed, impact, next steps
+    library    -&gt; developer talk: what it does, API, adoption, roadmap
+- Begin the deck with an "Assumptions" line naming the project type and audience
+  you detected. If the signals are genuinely mixed, ASK ME ONE clarifying
+  question before building; otherwise proceed with your best guess.
+- Extract from the repo: project name, one-line pitch, the problem, the
+  approach/architecture, the most important results or metrics, the tech stack,
+  current status, and next steps. Build a 10-14 slide outline. Use only facts
+  found in the repo; clearly mark anything you infer. If the repo has a design
+  system, match its colors, type, and logo.
+
+BUILD:
+- Use the tool I name (Beamer, Pandoc, Marp, reveal.js, or python-pptx).
+- Adapt the palette to the project type: serious/clean for scientific, bolder
+  for startup. Keep the slide source (.tex/.md/.py) next to the final artifact.
+
+PUBLISH (after every build):
+- Put each build in /var/www/presentations/&lt;YYYYMMDD-HHMM&gt;-&lt;tool&gt;-&lt;appname&gt;/,
+  with the slide source copied in beside the rendered file(s).
+- Point the symlink /var/www/presentations/latest-&lt;tool&gt; at this build.
+- chmod -R a+rX the build folder. NEVER copy .env, secrets, or the repo itself.
+- Refresh the folder's index.html and print the full
+  https://&lt;surname&gt;.aibr.cz/presentations/... URLs.
+- If a build fails, show the relevant log lines and fix it; never leave a
+  half-built folder behind.</code></pre>
+    </div>
+
+    <h3>2) How your subagent reads the room</h3>
+    <p>
+      Look at the <strong>ANALYSIS</strong> block you just gave it. Before writing a single slide, the subagent
+      inspects the repo, decides what <em>kind</em> of project it is, and infers who will be in the room -- then tells
+      a matching story. That is the difference between a deck that lands and one that flops: a smart consumer app gets
+      pitched like a startup in front of investors, while a research calculation gets presented like a conference talk.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>If the repo looks like...</th><th>Audience it targets</th><th>Narrative &amp; tone</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>startup / product</strong> (landing, auth, billing, product UI)</td><td>investors, demo day</td><td>problem → why now → solution → live demo → traction → <strong>the ask</strong></td></tr>
+          <tr><td><strong>scientific / research</strong> (notebooks, datasets, <code>.bib</code>, scipy stack)</td><td>a conference / committee</td><td>motivation → method → experiments → <strong>results</strong> → limitations → future work</td></tr>
+          <tr><td><strong>internal tool / utility</strong> (admin panels, ops scripts)</td><td>stakeholders, your team</td><td>goals → what changed → impact → next steps</td></tr>
+          <tr><td><strong>open-source library</strong> (public API, examples, docs)</td><td>fellow developers</td><td>what it does → API → adoption → roadmap</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Why it states its guess or asks.</strong> A wrong audience guess wastes the whole deck. The
+        instructions force the agent to print an <strong>"Assumptions"</strong> line (the type and audience it
+        chose), or ask you <strong>one</strong> question when the signals are mixed -- so you correct it in five
+        seconds instead of discovering it on stage.
+      </p>
+    </div>
+
+    <h3>3) One-time setup -- get the environment ready</h3>
+    <p>
+      The toolchains and the <code>/presentations/</code> folder only need to be set up <strong>once</strong>. This
+      is the step that actually runs on the server.
+    </p>
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        <strong>Do this on the server where your app is deployed.</strong> It installs system packages with
+        <code>sudo</code> and publishes through your reverse proxy, so it must run where
+        <code>&lt;surname&gt;.aibr.cz</code> lives -- not on your laptop.
+      </p>
+    </div>
+    <p>
+      Paste this to the presenter subagent; it is idempotent, so it's safe to re-run if a tool turns out to be
+      missing:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-setup">Copy</button>
+      </div>
+      <pre><code id="s14-setup">Use the presenter subagent, but first do a ONE-TIME SETUP on this server
+(safe to re-run). Report a summary at the end.
+
+1. Detect the deploy user and the app name from the current directory
+   (~/apps/&lt;appname&gt;); remember &lt;appname&gt; for later.
+2. Install the toolchains with sudo (skip anything already present):
+   - LaTeX/Beamer + Metropolis + XeLaTeX, and Pandoc:
+       sudo apt-get update
+       sudo apt-get install -y texlive-latex-recommended texlive-latex-extra \
+         texlive-fonts-extra texlive-xetex fonts-firacode pandoc
+   - Node.js LTS (if missing), then: sudo npm install -g @marp-team/marp-cli reveal-md
+   - Headless Chromium for Marp/reveal-md PDF &amp; PPTX export:
+       sudo apt-get install -y chromium-browser || sudo snap install chromium
+     Remember its path as CHROME_PATH.
+   - Python: python3 -m venv ~/.venvs/pptx &amp;&amp; ~/.venvs/pptx/bin/pip install python-pptx
+3. Verify each tool prints a version (xelatex, pandoc, marp, reveal-md,
+   ~/.venvs/pptx/bin/python -c "import pptx"). Report any failure clearly;
+   do not silently continue.
+4. Create the publish directory and make it servable:
+       sudo mkdir -p /var/www/presentations
+       sudo chown -R $(whoami):www-data /var/www/presentations
+       sudo chmod -R 2775 /var/www/presentations
+5. Expose it at https://&lt;surname&gt;.aibr.cz/presentations/ : find the reverse proxy
+   serving &lt;surname&gt;.aibr.cz (nginx or Caddy) and add a /presentations/ route
+   that serves /var/www/presentations with directory listing, then reload the
+   proxy. Confirm with: curl -sI https://&lt;surname&gt;.aibr.cz/presentations/
+6. Print the installed versions, the publish path, the proxy change you made,
+   and the live https://&lt;surname&gt;.aibr.cz/presentations/ URL.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        This is the only step that installs software and touches the web server. If anything fails, the subagent
+        reports it rather than silently continuing.
+      </p>
+    </div>
+
+    <h3>4) Generate a deck with each tool -- try them all</h3>
+    <p>
+      With the environment ready, paste <strong>one prompt per tool</strong>. Each publishes to your
+      <code>https://&lt;surname&gt;.aibr.cz/presentations/</code> URL -- open it in the browser to see the result
+      before moving on. The subagent already knows how to analyse the repo and where to publish, so each prompt only
+      has to name the tool. Try all five: they trade off differently between speed, polish, and how easy the output
+      is to edit afterward.
+    </p>
+    <p><strong>Beamer + Metropolis (academic PDF)</strong></p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-beamer">Copy</button>
+      </div>
+      <pre><code id="s14-beamer">Use the presenter subagent: build a Beamer + Metropolis deck (PDF) about this
+project. Compile with XeLaTeX (run it twice so references resolve), a title
+slide, section dividers, one idea per slide, blocks for results. Publish it
+and print the URL.</code></pre>
+    </div>
+    <p><strong>Pandoc (one source -&gt; PDF + PPTX + reveal.js)</strong></p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-pandoc">Copy</button>
+      </div>
+      <pre><code id="s14-pandoc">Use the presenter subagent: from a single Pandoc Markdown source, produce three
+artifacts -- a Beamer/Metropolis PDF, a PPTX, and a self-contained reveal.js
+HTML deck. Publish all three and print the URLs.</code></pre>
+    </div>
+    <p><strong>Marp (fast, modern HTML / PDF / PPTX)</strong></p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-marp">Copy</button>
+      </div>
+      <pre><code id="s14-marp">Use the presenter subagent: build a Marp deck and export it as HTML, PDF, and
+PPTX (use the Chromium path from setup). Publish and print the URLs.</code></pre>
+    </div>
+    <p><strong>reveal.js (interactive web talk + PDF)</strong></p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-reveal">Copy</button>
+      </div>
+      <pre><code id="s14-reveal">Use the presenter subagent: with reveal-md, build a static interactive site and
+a PDF export. Make sure index.html sits at the build-folder root so it renders
+in the browser. Publish and print both URLs.</code></pre>
+    </div>
+    <p><strong>python-pptx (data-driven PowerPoint)</strong></p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-pptx">Copy</button>
+      </div>
+      <pre><code id="s14-pptx">Use the presenter subagent: with python-pptx (run it from ~/.venvs/pptx), build
+a data-driven PPTX. Pull real numbers from the repo -- test counts, endpoints,
+metrics -- into a native chart slide. Publish and print the URL.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Where your decks land.</strong> Each build is saved on the server under
+        <code>/var/www/presentations/&lt;timestamp&gt;-&lt;tool&gt;-&lt;appname&gt;/</code> and served online at
+        <code>https://&lt;surname&gt;.aibr.cz/presentations/</code> -- open that URL to browse every deck, or follow
+        the <code>latest-&lt;tool&gt;</code> link for the newest of each kind.
+      </p>
+    </div>
+
+    <h2 id="outputs">4) Claude Design does more than slides</h2>
+    <p>
+      Claude Code isn't the only way to make a deck -- <strong>Claude Design</strong> builds one visually in the
+      browser, and the same on-brand system drives many other outputs too. Once your design system is synced
+      (section 2), open the project in <code>claude.ai/design</code> and describe what you need -- it builds it live,
+      and you can export the result as an image, a PDF, or React code.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Output</th><th>Good for</th><th>Starter prompt</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Pitch / slide deck</strong></td><td>demo day, class defence, client</td><td>"A 12-slide pitch deck for &lt;app&gt; using our design system."</td></tr>
+          <tr><td><strong>Landing page</strong></td><td>a public front for the app</td><td>"A one-page marketing site: hero, 3 features, screenshot, CTA."</td></tr>
+          <tr><td><strong>One-pager / leave-behind</strong></td><td>a single A4 summary to hand out</td><td>"A one-page A4 product sheet: problem, solution, key features, contact."</td></tr>
+          <tr><td><strong>Conference / research poster</strong></td><td>academic poster session (A0/A1)</td><td>"An A0 research poster: title, method, results figures, conclusions."</td></tr>
+          <tr><td><strong>Social / OG cards</strong></td><td>sharing links, launch posts</td><td>"A 1200×630 social share card with our logo, app name, and tagline."</td></tr>
+          <tr><td><strong>Email template</strong></td><td>onboarding, newsletters</td><td>"A responsive welcome email in our brand: header, body, one button."</td></tr>
+          <tr><td><strong>Infographic / diagram</strong></td><td>explain the architecture</td><td>"An architecture diagram: frontend, backend, AI, database as clean boxes."</td></tr>
+          <tr><td><strong>Report / whitepaper layout</strong></td><td>a formatted PDF write-up</td><td>"A formatted report cover + section layout for our project docs."</td></tr>
+          <tr><td><strong>Feature mockup / prototype</strong></td><td>design a new screen before coding</td><td>"Mock a settings screen with tabs, using our components."</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Four of the most useful, as ready-to-paste prompts. Because the browser agent doesn't have the subagent's
+      instructions, tell it the audience directly (e.g. "for investors" or "for a conference"):
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-present-design">Copy</button>
+      </div>
+      <pre><code id="s14-present-design">Build a 12-slide pitch deck about &lt;app name&gt; using our design system, aimed at
+&lt;investors / a conference / my team&gt;. Read the project summary I paste below for
+the content. One idea per slide, a strong title slide with our logo, section
+dividers, and a closing "ask" slide. On-brand colors and type throughout. Then
+let me export it to PDF.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-out-landing">Copy</button>
+      </div>
+      <pre><code id="s14-out-landing">A one-page landing site for &lt;app name&gt; using our design system.
+Sections: a hero with the one-line pitch and a primary call-to-action, a row
+of 3 feature cards, a real screenshot of the app, and a footer with our logo.
+On-brand colors and type only. Make it responsive.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-out-poster">Copy</button>
+      </div>
+      <pre><code id="s14-out-poster">An A0 portrait research poster for &lt;project name&gt; using our design system.
+Zones: title + authors band at the top; left column with motivation and
+method; center with the main results figure and a short caption; right column
+with conclusions and next steps; a footer with logos. Legible from 2 meters --
+large headings, generous spacing.</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s14-out-social">Copy</button>
+      </div>
+      <pre><code id="s14-out-social">A set of 3 social share cards (1200x630) for launching &lt;app name&gt;:
+1) name + logo + tagline, 2) one standout feature with an icon,
+3) a "try it at &lt;surname&gt;.aibr.cz" call-to-action.
+Use our brand colors, type, and logo. Export each as a PNG.</code></pre>
+    </div>
+    <div class="callout callout--success">
+      <span class="callout__icon">✓</span>
+      <p>
+        <strong>Everything Claude Design makes is editable and exportable.</strong> You can keep iterating in the
+        browser ("make the hero darker", "swap the second feature"), then export to an image/PDF for a poster, or
+        grab the React code to drop the landing page straight into your repo.
+      </p>
+    </div>
+
+    <h2 id="export">5) Export, review, and present</h2>
+    <ul>
+      <li><strong>From Claude Code:</strong> every build lands at <code>https://&lt;surname&gt;.aibr.cz/presentations/</code>, with a <code>latest-&lt;tool&gt;</code> link always pointing at the newest of each kind. Rebuild any time by re-pasting the tool's prompt to the presenter subagent -- a fresh timestamped folder appears and the <code>latest-*</code> link updates.</li>
+      <li><strong>From Claude Design:</strong> export the deck to <strong>PDF</strong>, share a <strong>link</strong>, or grab the <strong>React code</strong> to commit a landing page into the repo. Posters and cards export as <strong>PNG/PDF</strong>.</li>
+      <li><strong>Review before you present.</strong> The agent can invent facts and metrics -- check every number against the repo, and read the speaker notes out loud once. The subagent's instructions forbid publishing <code>.env</code>, secrets, or the repo, but glance at the published folder once to be sure.</li>
+      <li><strong>Rehearse the demo</strong> on the live URL, not localhost, and have a screenshot fallback in case the network fails.</li>
+    </ul>
+    <p><strong>Checklist before you stand up:</strong></p>
+    <ul>
+      <li>Design system in <strong>both</strong> places (Route A or B) so every output is on-brand.</li>
+      <li>Presenter subagent created, and the one-time setup run once.</li>
+      <li>A deck generated with each tool and checked at your <code>/presentations/</code> URL.</li>
+      <li>The "Assumptions" line the subagent printed matches your real audience.</li>
+      <li>Every figure/metric verified against the repo; inferred items marked.</li>
+      <li>Live demo rehearsed on <code>https://&lt;surname&gt;.aibr.cz</code>, with a screenshot fallback.</li>
+    </ul>
+
+    <h2>6) Recap</h2>
+    <p>You now have a repeatable pipeline from <em>code</em> to <em>communication</em>:</p>
+    <ul>
+      <li>a <strong>design system</strong> in both places -- built in your repo and synced up (Route A) or created in the browser and pulled down (Route B);</li>
+      <li>a <strong>presenter subagent</strong> in Claude Code whose instructions carry the whole playbook: it reads your repo, guesses the audience and states its assumption, installs the open-source toolchains once, then builds and publishes decks with Beamer, Pandoc, Marp, reveal.js, or python-pptx;</li>
+      <li><strong>Claude Design</strong> for on-brand visual outputs beyond slides -- landing pages, one-pagers, posters, social cards, diagrams.</li>
+    </ul>
+    <p>Same repository, two engines, many on-brand outputs -- and a deck whose story fits whoever is in the room.</p>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

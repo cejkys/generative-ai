@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 1 — Setting up the development environment</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Tabs — a self-contained, nestable switcher.
+     ============================================================ */
+  .tabs {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .tabs .tabs {
+    margin: 1rem 0 0;
+  }
+
+  .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.4rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .tabs__tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .tabs__tab:hover {
+    color: hsl(var(--foreground));
+  }
+
+  .tabs__tab[aria-selected="true"] {
+    background: hsl(var(--card));
+    color: hsl(var(--primary));
+  }
+
+  .tabs__panel {
+    padding: 1rem 1.1rem;
+    display: none;
+  }
+
+  .tabs__panel[data-active="true"] {
+    display: block;
+  }
+
+  .tabs__panel > *:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+
+    .tabs__list {
+      gap: 0.15rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 1</span>
+      <h1 class="unit__title">Setting up the development environment</h1>
+      <p class="unit__lede">
+        Get your machine ready for the whole course: a code editor, a Git hosting account, and an
+        SSH key wired into both your system and your account.
+      </p>
+    </header>
+
+    <p>
+      Follow the tab for <strong>your operating system</strong> wherever the steps differ
+      (Windows / macOS / Ubuntu). By the end you will have:
+    </p>
+
+    <ul>
+      <li><strong>VS Code</strong> installed and opening from the terminal, with the <strong>Remote - SSH</strong> extension.</li>
+      <li>A <strong>GitHub</strong> account (or a GitLab / Bitbucket alternative).</li>
+      <li>An <strong>SSH key</strong> loaded automatically at every login, registered with your account, and added to the shared course spreadsheet.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Your computer only needs an editor and an SSH key this term. <strong>Git, Node.js, Python and the
+        rest of the toolchain get installed on your course server</strong> (seminar 3), where the app is built
+        and runs -- you reach it from VS Code over SSH and test it in your local browser. So there is nothing
+        to install locally beyond VS Code.
+      </p>
+    </div>
+
+    <h2>1) Install VS Code</h2>
+    <p>
+      <a href="https://code.visualstudio.com" target="_blank" rel="noopener noreferrer">Visual Studio Code</a>
+      is our default editor. Alternatives that work the same way for this course:
+      <a href="https://cursor.com/download" target="_blank" rel="noopener noreferrer">Cursor</a>,
+      <a href="https://antigravity.google" target="_blank" rel="noopener noreferrer">Google Antigravity</a>.
+    </p>
+
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <ul>
+            <li>Download the <strong>User Installer</strong> (64-bit) from <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">code.visualstudio.com/download</a>.</li>
+            <li>Run it and keep the defaults. <strong>Leave "Add to PATH" checked</strong> so the <code>code</code> command works in the terminal.</li>
+          </ul>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <ul>
+            <li>Download the <strong>macOS Universal</strong> build from <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener noreferrer">code.visualstudio.com/download</a>.</li>
+            <li>Move <strong>Visual Studio Code.app</strong> into <code>/Applications</code>.</li>
+            <li>Open VS Code, then press <code>Cmd+Shift+P</code> → run <strong>Shell Command: Install 'code' command in PATH</strong>.</li>
+          </ul>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>The cleanest way is the official APT repository (gives automatic updates):</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-vscode-apt">Copy</button>
+            </div>
+            <pre><code id="s1-vscode-apt">sudo apt-get install -y wget gpg
+wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor &gt; packages.microsoft.gpg
+sudo install -D -o root -g root -m 644 packages.microsoft.gpg /etc/apt/keyrings/packages.microsoft.gpg
+echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" \
+  | sudo tee /etc/apt/sources.list.d/vscode.list &gt; /dev/null
+rm -f packages.microsoft.gpg
+sudo apt-get update
+sudo apt-get install -y code</code></pre>
+          </div>
+          <div class="callout callout--info">
+            <span class="callout__icon">i</span>
+            <p>Simpler alternative: <code>sudo snap install code --classic</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p><strong>Verify (any OS):</strong> open a terminal and run <code>code --version</code>.</p>
+    </div>
+
+    <h3>Add the Remote - SSH extension</h3>
+    <p>
+      Later seminars connect VS Code directly to a remote server over SSH so you can edit files and
+      run a terminal there as if they were local. Install the extension now so it is ready.
+    </p>
+    <ul>
+      <li>Open VS Code and press <code>Ctrl+Shift+X</code> (macOS: <code>Cmd+Shift+X</code>) to open the <strong>Extensions</strong> view.</li>
+      <li>Search for <strong>Remote - SSH</strong> (publisher <strong>Microsoft</strong>) and click <strong>Install</strong>.</li>
+      <li>Alternatively, install it from the terminal:</li>
+    </ul>
+
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s1-remote-ext">Copy</button>
+      </div>
+      <pre><code id="s1-remote-ext">code --install-extension ms-vscode-remote.remote-ssh</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Once you have an SSH key set up (section 3) and a server to connect to, you open a remote
+        session with <code>F1</code> → <strong>Remote-SSH: Connect to Host…</strong>. We use this
+        from seminar 7 onward.
+      </p>
+    </div>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p><strong>Verify:</strong> <code>code --list-extensions | grep remote-ssh</code> should print <code>ms-vscode-remote.remote-ssh</code>.</p>
+    </div>
+
+    <h2>2) Create a Git hosting account</h2>
+    <p>
+      You need a place to host your repositories. We use <strong>GitHub</strong> in the course; the
+      alternatives work the same way for Git purposes.
+    </p>
+    <ul>
+      <li>Sign up: <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">github.com/signup</a> (you can register with a Google account).</li>
+    </ul>
+
+    <h3>Alternatives</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Sign-up</th>
+            <th>Good to know</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>GitHub</strong> (course default)</td>
+            <td><a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">github.com/signup</a></td>
+            <td>Largest ecosystem; most tutorials and CI examples target it.</td>
+          </tr>
+          <tr>
+            <td><strong>GitLab</strong></td>
+            <td><a href="https://gitlab.com/users/sign_up" target="_blank" rel="noopener noreferrer">gitlab.com/users/sign_up</a></td>
+            <td>Strong built-in CI/CD; can be self-hosted for free.</td>
+          </tr>
+          <tr>
+            <td><strong>Bitbucket</strong></td>
+            <td><a href="https://bitbucket.org/account/signup" target="_blank" rel="noopener noreferrer">bitbucket.org/account/signup</a></td>
+            <td>Integrates tightly with Atlassian (Jira, Trello).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        The rest of the course assumes GitHub. If you pick an alternative, the SSH step below is
+        identical — only the "add key to account" page differs.
+      </p>
+    </div>
+
+    <h2>3) Create an SSH key and use it permanently</h2>
+    <p>An SSH key lets you push to your repositories without typing a password each time.</p>
+
+    <h3>3a) Generate the key</h3>
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <p>
+            In <strong>PowerShell</strong>, first move to your home folder and make sure a <code>.ssh</code>
+            folder exists there, then generate the key inside it:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-win">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-win"># go to your home folder and create the .ssh folder if it is missing
+cd $env:USERPROFILE
+New-Item -ItemType Directory -Force -Path .ssh | Out-Null
+
+# generate an Ed25519 key; use the email of your Git account
+ssh-keygen -t ed25519 -C "you@example.com" -f "$env:USERPROFILE\.ssh\id_ed25519"</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <p>In the Terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-mac">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-mac"># generate an Ed25519 key; use the email of your Git account
+ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>In the terminal:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-keygen-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-keygen-ubuntu"># generate an Ed25519 key; use the email of your Git account
+ssh-keygen -t ed25519 -C "you@example.com" -f ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p>
+      Press Enter through the prompts to accept the default location. You may set a passphrase or leave it
+      empty by pressing Enter — the next step makes sure you only type any passphrase once per session.
+    </p>
+
+    <h3>3b) Load the key automatically at every login</h3>
+    <p>
+      So you do not have to run <code>ssh-add</code> by hand every time, configure the SSH agent per OS.
+    </p>
+
+    <div class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="Operating system">
+        <button type="button" class="tabs__tab" role="tab" data-tab="windows" aria-selected="true">Windows</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="macos" aria-selected="false">macOS</button>
+        <button type="button" class="tabs__tab" role="tab" data-tab="ubuntu" aria-selected="false">Ubuntu</button>
+      </div>
+      <div data-tab-panels>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="windows" data-active="true">
+          <p>
+            Do everything in <strong>PowerShell</strong>. First enable the built-in OpenSSH
+            Authentication Agent so it starts on every boot. In <strong>PowerShell as Administrator</strong>:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-svc-win">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-svc-win">Set-Service ssh-agent -StartupType Automatic
+Start-Service ssh-agent</code></pre>
+          </div>
+          <p>
+            Next lock down the private key's file permissions — <code>ssh-add</code> refuses a key that
+            other accounts can read. In a normal <strong>PowerShell</strong> window:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-icacls-win">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-icacls-win">icacls "$env:USERPROFILE\.ssh\id_ed25519" /inheritance:r /grant:r "$($env:USERNAME):F"</code></pre>
+          </div>
+          <p>Then add the key to the agent once:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">powershell</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-add-win">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-add-win">ssh-add "$env:USERPROFILE\.ssh\id_ed25519"</code></pre>
+          </div>
+          <div class="callout callout--info">
+            <span class="callout__icon">i</span>
+            <p>
+              The Windows ssh-agent stores added keys in the registry, so the key stays loaded after
+              every reboot — you run <code>ssh-add</code> only once, not at each login.
+            </p>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="macos">
+          <p>
+            Store the passphrase in the Keychain and auto-load the key. Add this to
+            <code>~/.ssh/config</code> (create the file if needed):
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-cfg-mac">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-cfg-mac">Host github.com
+  AddKeysToAgent yes
+  UseKeychain yes
+  IdentityFile ~/.ssh/id_ed25519</code></pre>
+          </div>
+          <p>Then load it once into the Keychain:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-add-mac">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-add-mac">ssh-add --apple-use-keychain ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+        <div class="tabs__panel" role="tabpanel" data-tab-panel="ubuntu">
+          <p>
+            Most desktops start an SSH agent on login. Tell SSH to add the key on first use by adding
+            this to <code>~/.ssh/config</code>:
+          </p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">text</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-cfg-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-cfg-ubuntu">Host github.com
+  AddKeysToAgent yes
+  IdentityFile ~/.ssh/id_ed25519</code></pre>
+          </div>
+          <p>On a headless/server shell you can start the agent manually per session:</p>
+          <div class="code-block">
+            <div class="code-block__header">
+              <span class="code-block__lang">bash</span>
+              <button type="button" class="code-block__copy" data-copy="s1-ssh-agent-ubuntu">Copy</button>
+            </div>
+            <pre><code id="s1-ssh-agent-ubuntu">eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>3c) Upload the public key to GitHub</h3>
+    <p>Copy the <strong>public</strong> key (the <code>.pub</code> file — never share the private one):</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s1-ssh-cat-1">Copy</button>
+      </div>
+      <pre><code id="s1-ssh-cat-1">cat ~/.ssh/id_ed25519.pub</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        On Windows PowerShell, <code>cat</code> also works (it is an alias for <code>Get-Content</code>),
+        or run <code>Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub"</code>.
+      </p>
+    </div>
+    <ul>
+      <li>On GitHub: <strong>Settings → SSH and GPG keys → New SSH key</strong> → paste the output → <strong>Add SSH key</strong>.</li>
+      <li>On GitLab: <strong>Preferences → SSH Keys</strong>. On Bitbucket: <strong>Personal settings → SSH keys</strong>.</li>
+    </ul>
+
+    <h3>3d) Add your public key to the course spreadsheet</h3>
+    <p>
+      Later in the course the administrator sets up a <strong>virtual private server (VPS)</strong> for
+      each of you. You will reach it two ways: over <strong>SSH</strong> for a terminal and file access,
+      and over <strong>HTTPS</strong> at your own <code>&lt;surname&gt;.aibr.cz</code> subdomain once your
+      app is deployed. SSH access is granted by your <strong>public key</strong> — that is why the admin
+      needs it up front — so paste it into the shared course spreadsheet now.
+    </p>
+    <p>Print the public key and copy the whole line:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s1-ssh-cat-2">Copy</button>
+      </div>
+      <pre><code id="s1-ssh-cat-2">cat ~/.ssh/id_ed25519.pub</code></pre>
+    </div>
+    <p>
+      It is one long line that starts with <code>ssh-ed25519</code> and ends with your email. Open the
+      shared course spreadsheet and paste it on the row with your name:
+      <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet (SharePoint)</a>.
+    </p>
+
+    <div class="callout callout--danger">
+      <span class="callout__icon">&#10007;</span>
+      <p>
+        Paste the <strong>public</strong> key (<code>.pub</code>) only. Your private key — the file
+        <code>id_ed25519</code> with no extension — must never leave your machine.
+      </p>
+    </div>
+
+    <h3>3e) Verify the connection</h3>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s1-ssh-test">Copy</button>
+      </div>
+      <pre><code id="s1-ssh-test">ssh -T git@github.com</code></pre>
+    </div>
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        You should see a message like <em>"Hi &lt;username&gt;! You've successfully authenticated…"</em>.
+        That confirms the key works.
+      </p>
+    </div>
+
+    <h2>4) Checkpoint</h2>
+    <p>Run these and confirm each prints a version or succeeds:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s1-checkpoint">Copy</button>
+      </div>
+      <pre><code id="s1-checkpoint">code --version
+code --list-extensions | grep remote-ssh
+ssh -T git@github.com</code></pre>
+    </div>
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>If all of these work, your environment is ready for the next seminar.</p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

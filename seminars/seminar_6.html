@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 6 — LLM API integration</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 6</span>
+      <h1 class="unit__title">LLM API integration</h1>
+      <p class="unit__lede">
+        Give your live app real intelligence — implement the smart features from your brief through the
+        OpenAI API, behind a clean abstraction layer, drawing on the whole API palette: text, vision,
+        web search, speech, and images.
+      </p>
+    </header>
+
+    <p>
+      Your app is live but not yet smart. In this seminar you implement the <strong>smart features</strong>
+      from your <code>project-brief.md</code> -- the parts that call an <strong>LLM / AI API</strong> -- and
+      ship them to your subdomain. You go through a clean <strong>abstraction layer</strong>, turn each smart
+      feature into a written assignment, and let Claude Code build them end to end. Along the way you meet the
+      full <strong>OpenAI API palette</strong> your features can draw on: text, vision, web search,
+      speech-to-text, text-to-speech, and image generation. A chatbot is just one example of a smart feature.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_5.html" target="_blank" rel="noopener noreferrer">Seminar 5</a> finished: your app is deployed and reachable at <code>https://&lt;surname&gt;.aibr.cz</code>.</li>
+          <li>A provided <strong>OpenAI API key</strong> on your row of the <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>Your <strong>OpenAI API key</strong> configured in the project <code>.env</code> (never committed).</li>
+      <li>An <strong>LLM abstraction layer</strong> in the backend, so the provider can be swapped without touching feature code.</li>
+      <li><strong><code>assignment/api_feature_1.md … api_feature_x.md</code></strong> -- one complex assignment per smart feature, aware of every API capability.</li>
+      <li>Each <strong>smart feature implemented</strong> (backend API call, frontend, database if needed, tests), committed and pushed.</li>
+      <li>The app <strong>redeployed</strong> so the live site runs the smart features.</li>
+    </ul>
+
+    <h2>1) Quick check from seminar 5</h2>
+    <p>
+      Connect to your server in VS Code (Remote-SSH), open a terminal in your repository, and confirm the
+      deployment from seminar 5 is live:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s6-check">Copy</button>
+      </div>
+      <pre><code id="s6-check">cd ~/&lt;repo&gt;
+docker ps                            # frontend, backend, traefik running
+curl -I https://&lt;surname&gt;.aibr.cz    # HTTP/2 200 over HTTPS
+git status                           # clean, everything pushed</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        If the app is not live yet, finish <a href="seminar_5.html" target="_blank" rel="noopener noreferrer">seminar 5</a>
+        first. The smart features still show placeholders from seminar 4 -- that is what we replace here.
+      </p>
+    </div>
+
+    <h2>2) What LLM API integration adds</h2>
+    <p>
+      A <strong>smart feature</strong> is any part of your app that calls an <strong>LLM / AI API</strong> to
+      do something a plain database cannot: summarise text, extract structured data from a document, classify
+      input, generate content, transcribe audio, read an image, run a web search. Your
+      <code>project-brief.md</code> named one or more of these, and seminar 4 left them as placeholders. Now
+      we build them for real.
+    </p>
+    <p>Two ideas shape how we do it:</p>
+    <ul>
+      <li><strong>An abstraction layer.</strong> The rest of the app never calls the OpenAI SDK directly. It calls one <strong>LLM service</strong> that hides the provider. Today that is OpenAI; swapping it for Anthropic or a local model later means changing one file, not the whole app.</li>
+      <li><strong>One assignment per feature.</strong> Just like the chunks in seminar 4, each smart feature gets its own written assignment in <code>assignment/</code>, then is implemented end to end (backend, frontend, database if needed, tests) and pushed.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        A <strong>chatbot</strong> is simply one kind of smart feature -- a chat endpoint plus a chat widget.
+        If your brief includes one, it becomes one <code>api_feature</code> assignment like any other; there
+        is no special chatbot procedure.
+      </p>
+    </div>
+
+    <h2>3) How the OpenAI API works</h2>
+    <p>
+      When your app uses a model, your <strong>backend</strong> sends an HTTP POST with a JSON body to the
+      provider's endpoint and gets a JSON response back: your app sends the request, the model processes it,
+      and the generated output returns as JSON. Each request carries the <strong>model</strong>, the
+      <strong>input</strong> (a prompt or a list of messages), and <strong>generation parameters</strong>.
+    </p>
+    <p>
+      Authentication is a <strong>Bearer token</strong> -- your API key in the <code>Authorization</code>
+      header. The key identifies your account and never belongs in code; it lives in an environment variable
+      (<code>.env</code>).
+    </p>
+    <p>OpenAI has two main text endpoints; your abstraction layer can use either:</p>
+    <ul>
+      <li><strong>Chat Completions</strong> (<code>/v1/chat/completions</code>) -- the older, widely supported endpoint. Input is an array of messages with roles (<code>system</code>, <code>user</code>, <code>assistant</code>).</li>
+      <li><strong>Responses</strong> (<code>/v1/responses</code>) -- the newer endpoint, recommended for new projects. Input can be a plain string, system instructions go in an <code>instructions</code> field, and it supports built-in tools like <code>web_search</code>.</li>
+    </ul>
+
+    <h2>4) The parameters you can tune</h2>
+    <p>
+      Four knobs shape almost every text call. Your feature assignments (below) set sensible values per
+      feature; understanding them helps you review and adjust.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Parameter</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>Which model answers -- trades quality for speed/cost.</td></tr>
+          <tr><td><code>temperature</code></td><td>How random the output is (see the scale below).</td></tr>
+          <tr><td><code>max_tokens</code> / <code>max_output_tokens</code></td><td>The maximum length of the answer, in tokens.</td></tr>
+          <tr><td><strong>system prompt</strong> / <code>instructions</code></td><td>The standing instruction that sets the model's role and rules.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Temperature</strong> scale -- extraction and classification want it low; creative generation may want it higher:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Temperature</th><th>Behaviour</th><th>Good for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>0.0</code></td><td>Deterministic -- always the most likely token</td><td>Facts, code, extraction, classification</td></tr>
+          <tr><td><code>0.1</code>–<code>0.3</code></td><td>Minimal variation, very consistent</td><td>Summarisation, translation, most production tasks</td></tr>
+          <tr><td><code>0.4</code>–<code>0.7</code></td><td>Balanced -- more variety, still coherent</td><td>Conversational replies, copywriting</td></tr>
+          <tr><td><code>0.8</code>–<code>1.0</code></td><td>Creative, less predictable</td><td>Brainstorming, stories</td></tr>
+          <tr><td><code>&gt; 1.0</code></td><td>Often incoherent / hallucinated</td><td>Rarely useful</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>The system prompt is your biggest lever.</strong> Changing "You are a precise technical
+        assistant" to "You are a playful marketplace vendor" changes the whole tone and behaviour more than
+        any numeric parameter. Each smart feature should have a system prompt tuned to its job.
+      </p>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Model IDs drift.</strong> Names like <code>gpt-4o-mini</code> (fast, cheap) and
+        <code>gpt-4o</code> (higher quality) are examples; the current IDs change over time. Check
+        <a href="https://platform.openai.com/docs/models" target="_blank" rel="noopener noreferrer">platform.openai.com/docs/models</a>
+        and pick a current model. Keep the model in <code>.env</code> (<code>LLM_MODEL</code>) so swapping it
+        is a one-line change.
+      </p>
+    </div>
+
+    <h2>5) The API modalities your features can use</h2>
+    <p>
+      Text generation is only part of the API. Depending on what your brief describes, a smart feature might
+      use any of these. Keep the whole palette in mind -- the assignment step below makes the agent aware of
+      all of them so it maps each feature to the right capability.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Modality</th><th>Endpoint</th><th>Use it for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Text generation</strong></td><td><code>/v1/chat/completions</code>, <code>/v1/responses</code></td><td>Summarise, classify, extract, generate, chat</td></tr>
+          <tr><td><strong>Vision (image analysis)</strong></td><td>Chat/Responses with an image input</td><td>"What is in this photo?", read a receipt, describe an image</td></tr>
+          <tr><td><strong>Web search</strong></td><td>Responses with a <code>web_search</code> tool</td><td>Answers that need current information from the internet</td></tr>
+          <tr><td><strong>Speech-to-Text</strong></td><td><code>/v1/audio/transcriptions</code></td><td>Transcribe an uploaded audio file (Whisper / <code>gpt-4o-transcribe</code>)</td></tr>
+          <tr><td><strong>Text-to-Speech</strong></td><td><code>/v1/audio/speech</code></td><td>Read text aloud in a chosen voice</td></tr>
+          <tr><td><strong>Image generation</strong></td><td><code>/v1/images/generations</code></td><td>Create an image from a text prompt (<code>gpt-image-1</code>)</td></tr>
+          <tr><td><strong>Embeddings</strong></td><td><code>/v1/embeddings</code></td><td>Turn text into vectors for search / similarity (used in the RAG seminar)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        These are exactly the kinds of ideas the spec coach may have suggested for smart features back in
+        <a href="seminar_2.html" target="_blank" rel="noopener noreferrer">seminar 2</a> -- e.g. "photo → which
+        recycling bin" (vision), "upload a voice note → transcript" (speech-to-text), "generate a cover image"
+        (image generation). Whatever your brief chose, the API can back it.
+      </p>
+    </div>
+
+    <h2>6) Your OpenAI API key</h2>
+    <p>
+      The smart features authenticate to OpenAI with an <strong>API key</strong>. You have been
+      <strong>given a key</strong> on your row of the <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>
+      -- copy it. Add it, and the model configuration, to the project <code>.env</code> (the same file
+      <code>docker-compose</code> reads; the backend loads it in dev too):
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s6-env-openai">Copy</button>
+      </div>
+      <pre><code id="s6-env-openai">OPENAI_API_KEY=sk-...            # from the course spreadsheet (or your own)
+LLM_MODEL=gpt-4o-mini            # a small, low-cost model -- see the note in section 4
+LLM_TEMPERATURE=0.3
+LLM_MAX_TOKENS=1024</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>Creating your own key</strong> (you do not need to for the course, but you should know how):
+        sign in at <a href="https://platform.openai.com" target="_blank" rel="noopener noreferrer">platform.openai.com</a>
+        → <strong>API keys</strong> → <strong>Create new secret key</strong> → copy it immediately (it is
+        shown only once). A key needs billing/credits on the account to work.
+      </p>
+    </div>
+
+    <div class="callout callout--danger">
+      <span class="callout__icon">&#10007;</span>
+      <p>
+        <strong>Never commit the key.</strong> Confirm <code>.env</code> is covered by <code>.gitignore</code>
+        and that only <code>.env.example</code> (with empty values) is tracked. Do not paste the key into
+        prompts.
+      </p>
+    </div>
+
+    <h2>7) Create the LLM abstraction layer</h2>
+    <p>Before building features, create the shared service they all go through. In Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s6-abstraction">Copy</button>
+      </div>
+      <pre><code id="s6-abstraction">Create an LLM abstraction layer (an "LLM service" / adapter) in the backend, so
+the rest of the app never calls the OpenAI SDK directly.
+
+Requirements:
+- Default provider: the OpenAI API.
+- API key, model name, temperature, and max tokens are read from environment
+  variables (OPENAI_API_KEY, LLM_MODEL, LLM_TEMPERATURE, LLM_MAX_TOKENS) supplied
+  via .env in dev and the container environment in production.
+- The rest of the app calls only this service. Swapping OpenAI for another
+  provider (Anthropic, a local model) later must mean changing only this file.
+- Design it to grow: expose a text/chat method now, and structure it so methods
+  for other modalities (vision, speech-to-text, text-to-speech, image
+  generation, embeddings) can be added the same way.
+- Add error handling for timeouts and API errors, returning clear messages and
+  sensible HTTP status codes.
+- Add unit tests that MOCK the provider -- tests must not call the real API.
+- If any existing code already calls an LLM API directly, refactor it to go
+  through this service.
+
+Look up the current OpenAI SDK usage from the official docs before writing the
+calls. Follow CLAUDE.md (test-driven, lint clean). Update backend/CLAUDE.md with
+the LLM layer. Then commit and push.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        The architecture is: your feature code → the LLM service (the abstraction) → the OpenAI provider (the
+        only place the SDK lives). Business logic never knows which provider is behind it.
+      </p>
+    </div>
+
+    <h2>8) Turn each smart feature into an assignment</h2>
+    <p>
+      Now the universal step: one prompt that reads your brief, finds every smart feature, and writes a
+      complex implementation assignment for each. It is <strong>aware of the whole API palette</strong>, so it
+      maps each feature to the right capability -- text, vision, web search, speech-to-text, text-to-speech,
+      or image generation.
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s6-feature-gen">Copy</button>
+      </div>
+      <pre><code id="s6-feature-gen">Read @project-brief.md and identify every SMART feature -- each part of the app
+that needs an LLM / AI API. These are the features we deferred from seminar 4.
+
+The OpenAI API offers all of these capabilities; choose the right one for each
+feature (a feature may combine several):
+- Text generation (Chat Completions / Responses): summarise, classify, extract
+  structured data, generate text, converse (chatbot).
+- Vision: analyse or describe an uploaded image (e.g. read a receipt, sort a
+  photo).
+- Web search (Responses web_search tool): answers needing current information.
+- Speech-to-Text (/v1/audio/transcriptions, Whisper / gpt-4o-transcribe):
+  transcribe an uploaded audio file.
+- Text-to-Speech (/v1/audio/speech): read text aloud in a chosen voice.
+- Image generation (/v1/images/generations, gpt-image-1): create an image from
+  a prompt.
+- Embeddings: only if a feature needs semantic search (that is the RAG seminar).
+
+For each smart feature, write a complex implementation assignment and save it as
+assignment/api_feature_1.md, assignment/api_feature_2.md, ... Each file is a
+self-contained brief the coding agent will implement end to end. Include in each:
+
+## Feature
+What it does from the user's point of view, and where it lives in the app.
+
+## Backend
+- The API endpoint(s) to add.
+- Which OpenAI capability/modality it uses and the request/response shape.
+- The system/user prompt (or, for audio/image, the parameters: voice, size,
+  language, etc.), and the model, temperature, and max_tokens to use via the env
+  configuration.
+- It MUST go through the existing LLM abstraction layer -- never the SDK
+  directly. If the modality is new, extend the abstraction layer with a method
+  for it rather than bypassing it.
+- Input validation, error handling, and what to return on failure.
+
+## Data
+Any database changes needed (tables/columns) -- or "none".
+
+## Frontend
+The UI to build or wire up: where it appears, its inputs (text box, file upload,
+audio recorder, ...), and how results, loading, and errors are shown. Replace the
+seminar-4 placeholder for this feature with the real call.
+
+## Tests
+Backend tests (mock the LLM provider) and a check of the end-to-end flow.
+
+## Done + commit
+How to verify the feature works, ending with the line: "Commit and push."
+
+When done, list the api_feature files you created with a one-line summary and the
+modality each uses.</code></pre>
+    </div>
+    <p>
+      Skim the generated <code>assignment/api_feature_*.md</code> files and adjust anything -- the modality
+      choice, the prompt wording, the model, the UI. These are the source of truth for the next step.
+    </p>
+
+    <h2>9) Implement each smart feature</h2>
+    <p>Work through the feature assignments one at a time. For each, in Claude Code:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s6-feature-impl">Copy</button>
+      </div>
+      <pre><code id="s6-feature-impl">Implement @assignment/api_feature_1.md. Follow it exactly and follow CLAUDE.md
+(test-driven, lint clean, go through the LLM abstraction layer -- never call the
+OpenAI SDK directly). Run the verification it lists, then commit and push.</code></pre>
+    </div>
+    <p>
+      Then repeat with <code>@assignment/api_feature_2.md</code>, and so on. The loop for every feature:
+    </p>
+    <ol>
+      <li><strong>Point the agent at the assignment.</strong> For a bigger feature, press <code>Shift+Tab</code> into <strong>Plan</strong> mode first and review the plan.</li>
+      <li><strong>Let it implement</strong> the backend endpoint, the frontend wiring, any database change, and the tests -- approving actions as it goes.</li>
+      <li><strong>Verify for real:</strong> call the endpoint (or use the UI), confirm it actually reaches OpenAI and returns a sensible result, and check the loading and error states. Run the tests.</li>
+      <li><strong>If it misbehaves</strong>, describe the problem precisely and let it fix, then re-verify.</li>
+      <li><strong>Commit and push</strong> -- each assignment ends with a push, so GitHub always has a working checkpoint.</li>
+    </ol>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s6-feature-commit">Copy</button>
+      </div>
+      <pre><code id="s6-feature-commit">git add -A
+git commit -m "feat: &lt;smart feature&gt; via the LLM API"
+git push</code></pre>
+    </div>
+
+    <div class="callout callout--danger">
+      <span class="callout__icon">&#10007;</span>
+      <p>
+        <strong>These calls cost money.</strong> Every request spends credits from the API key. While
+        developing, keep prompts and <code>LLM_MAX_TOKENS</code> modest, and do not loop the model
+        needlessly. Watch usage at
+        <a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer">platform.openai.com/usage</a>.
+      </p>
+    </div>
+
+    <h2>10) Explore the API hands-on (optional)</h2>
+    <p>
+      You do not need to run any of this to finish the seminar -- the agent implements whatever your features
+      need. But because every project chose different smart features, the best way to build intuition for the
+      parameters and modalities is to poke at the raw API yourself in a sandbox.
+    </p>
+    <p>
+      Download the <strong>OpenAI API playground</strong> --
+      <a href="https://github.com/pesout/generativni-ai-czu/blob/main/data/openai-api-swagger.html" target="_blank" rel="noopener noreferrer"><code>data/openai-api-swagger.html</code></a>
+      -- and open it in your browser. Click <strong>Authorize</strong>, paste your <code>sk-...</code> key,
+      and try the pre-filled examples for each endpoint.
+    </p>
+    <p>Experiments worth a few minutes:</p>
+    <ul>
+      <li><strong>Temperature.</strong> Send the same Chat Completions prompt with <code>temperature</code> 0, 0.7, and 1.5. How do the answers differ?</li>
+      <li><strong>System prompt.</strong> Give the model a role ("answer like a marketplace vendor") and confirm it obeys.</li>
+      <li><strong>max_tokens.</strong> Set it very low (e.g. 50) and watch the answer get cut short.</li>
+      <li><strong>Model.</strong> Compare <code>gpt-4o-mini</code> vs a larger model on the same question.</li>
+      <li><strong>Web search.</strong> Use the Responses endpoint with a <code>web_search</code> tool and ask about a current event.</li>
+      <li><strong>Speech-to-Text.</strong> Upload a short audio file to <code>/v1/audio/transcriptions</code>; try with and without a <code>language</code> hint.</li>
+      <li><strong>Text-to-Speech.</strong> Send text to <code>/v1/audio/speech</code> with different <code>voice</code> and <code>instructions</code> values and listen.</li>
+      <li><strong>Image generation.</strong> Generate a logo or icon for your project with <code>/v1/images/generations</code>; compare <code>quality</code> and <code>size</code>.</li>
+    </ul>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        Whatever you learn here feeds straight back into your feature assignments -- a better system prompt, a
+        lower temperature for extraction, the right voice for a text-to-speech feature.
+      </p>
+    </div>
+
+    <h2>11) Redeploy with the smart features live</h2>
+    <p>
+      Your live containers are still running the pre-feature build. Rebuild them so the deployed site gets the
+      smart features:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s6-redeploy">Copy</button>
+      </div>
+      <pre><code id="s6-redeploy">Rebuild and restart the deployed app so https://&lt;surname&gt;.aibr.cz includes the
+new smart features. First confirm the project .env on the server has
+OPENAI_API_KEY and the LLM_* variables set, and that docker-compose passes them
+to the backend service (env_file). Then run: docker compose up -d --build. Verify
+each smart feature works on the live subdomain, check the logs, and confirm the
+app survives a restart. Update ~/CLAUDE.md if anything about the deployment
+changed.</code></pre>
+    </div>
+    <p>
+      Open <code>https://&lt;surname&gt;.aibr.cz</code>, use a smart feature end to end, and confirm it works
+      over HTTPS. Commit and push any config changes.
+    </p>
+
+    <div class="callout callout--warning">
+      <span class="callout__icon">!</span>
+      <p>
+        The deployed backend needs the real key in the server's <code>.env</code> -- <code>.env</code> is not
+        in Git, so it lives only on the server. Never bake the key into an image or a committed file.
+      </p>
+    </div>
+
+    <h2>12) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>The OpenAI key is in the project <code>.env</code> and gitignored; only <code>.env.example</code> is tracked.</li>
+      <li>An LLM abstraction layer exists in the backend, with tests that mock the provider.</li>
+      <li><code>assignment/api_feature_1.md … api_feature_x.md</code> describe every smart feature and the modality each uses.</li>
+      <li>Each smart feature is implemented (backend, frontend, database if needed, tests), verified, committed, and <strong>pushed</strong>.</li>
+      <li>The app is redeployed and the smart features work on the live subdomain.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you connect your app to <strong>n8n</strong> — automating workflows around it (a
+        trigger, an AI step, a tool like Gmail or Sheets, and back to your app).
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>

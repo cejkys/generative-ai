@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seminar 5 — Deploying your app to your subdomain</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ============================================================
+     Design tokens — mirrored 1:1 from the portal's src/index.css
+     and src/lib/theme.ts (AI Bridge crimson theme). Do not invent
+     new colors; extend this token list instead if something is
+     missing. Values are H S% L% triplets consumed via hsl(var(--x)).
+     ============================================================ */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 25%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 25%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 55%;
+
+    --border: 0 0% 92%;
+
+    --primary: 359 89% 42%;
+    --primary-dark: 0 100% 30%;
+    --primary-soft: 0 78% 95%;
+    --primary-foreground: 0 0% 100%;
+
+    --info: 97 94% 28%;
+    --success: 99 60% 40%;
+    --warning: 56 100% 50%;
+    --warning-foreground: 0 0% 25%;
+    --danger: 356 95% 46%;
+
+    --radius-lg: 1rem;
+    --radius-md: 0.875rem;
+    --radius-sm: 0.75rem;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 0 0% 25%;
+      --foreground: 0 0% 96%;
+
+      --card: 0 0% 35%;
+      --card-foreground: 0 0% 99%;
+
+      --muted: 0 0% 45%;
+      --muted-foreground: 0 0% 85%;
+
+      --border: 0 0% 45%;
+
+      --primary-soft: 0 0% 45%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* ============================================================
+     Base
+     ============================================================ */
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .unit {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ============================================================
+     Header
+     ============================================================ */
+  .unit__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary-soft));
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .unit__title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .unit__lede {
+    margin: 0;
+    font-size: 1.05rem;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ============================================================
+     Typography
+     ============================================================ */
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 2.25rem 0 0.9rem;
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.6rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--primary) / 0.4);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: hsl(var(--primary-dark));
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    padding: 0.15rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.9em;
+  }
+
+  /* ============================================================
+     Tables — prose comparison tables. Same tokens as everything else.
+     ============================================================ */
+  .table-wrap {
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid hsl(var(--border));
+    vertical-align: top;
+  }
+
+  thead th {
+    background: hsl(var(--muted));
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ============================================================
+     Callouts — use the matching semantic color, never invent new ones
+     ============================================================ */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-left-width: 4px;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    margin: 1.25rem 0;
+    background: hsl(var(--card));
+  }
+
+  .callout__icon {
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .callout--info {
+    border-left-color: hsl(var(--info));
+  }
+  .callout--info .callout__icon {
+    color: hsl(var(--info));
+  }
+
+  .callout--success {
+    border-left-color: hsl(var(--success));
+  }
+  .callout--success .callout__icon {
+    color: hsl(var(--success));
+  }
+
+  .callout--warning {
+    border-left-color: hsl(var(--warning));
+  }
+  .callout--warning .callout__icon {
+    color: hsl(var(--warning-foreground));
+  }
+
+  .callout--danger {
+    border-left-color: hsl(var(--danger));
+  }
+  .callout--danger .callout__icon {
+    color: hsl(var(--danger));
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ============================================================
+     Code blocks with a copy button
+     ============================================================ */
+  .code-block {
+    margin: 1.25rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: hsl(var(--foreground) / 0.04);
+  }
+
+  .code-block__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+    background: hsl(var(--muted));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .code-block__lang {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .code-block__copy {
+    appearance: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.3rem 0.65rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-block__copy:hover {
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+
+  .code-block__copy.is-copied {
+    background: hsl(var(--success));
+    border-color: hsl(var(--success));
+    color: #ffffff;
+  }
+
+  .code-block pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+  }
+
+  .code-block code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: hsl(var(--foreground));
+  }
+
+  /* ============================================================
+     Responsive
+     ============================================================ */
+  @media (max-width: 640px) {
+    .unit {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .unit__title {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="unit">
+    <header>
+      <span class="unit__eyebrow">Seminar 5</span>
+      <h1 class="unit__title">Deploying your app to your subdomain</h1>
+      <p class="unit__lede">
+        Take the app you built in seminar 4 and make it live on your own subdomain over HTTPS — packaged
+        as Docker containers behind Traefik.
+      </p>
+    </header>
+
+    <p>
+      Take the app you built in seminar 4 and make it <strong>live</strong> on your own
+      <code>&lt;surname&gt;.aibr.cz</code> over HTTPS. You package the frontend and backend as <strong>Docker
+      containers</strong> and put <strong>Traefik</strong> in front of them as a reverse proxy that
+      terminates HTTPS automatically. By the end your app is reachable from the public internet at your
+      subdomain.
+    </p>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <div>
+        <p><strong>Prerequisites:</strong></p>
+        <ul>
+          <li><a href="seminar_4.html" target="_blank" rel="noopener noreferrer">Seminar 4</a> finished: your app (frontend + backend) builds and runs on the server in dev, wired to its non-AI data, and is pushed to GitHub. The <strong>AI / LLM smart features are still placeholders</strong> -- we build them in seminar 6.</li>
+          <li>Docker and the Compose plugin installed (seminar 3); <code>git</code>, <code>node</code>/<code>npm</code>, <code>python3</code> working.</li>
+          <li>Your VPS <strong>subdomain <code>&lt;surname&gt;.aibr.cz</code></strong> on your row of the <a href="https://czuvpraze-my.sharepoint.com/:x:/g/personal/cejkamartin_pef_czu_cz/IQD-dxRrBUeASY3EBbQhtN5hAaIy2zM-f2LNzeGdQhvNQaU?e=e4bGqw" target="_blank" rel="noopener noreferrer">course spreadsheet</a>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>By the end you will have:</p>
+    <ul>
+      <li>Your app <strong>deployed and reachable at <code>https://&lt;surname&gt;.aibr.cz</code></strong> (Docker containers behind Traefik, automatic HTTPS via Let's Encrypt).</li>
+      <li><strong>Dockerfiles and a <code>docker-compose.yml</code></strong> committed and pushed.</li>
+      <li>Services set to <strong>restart on reboot</strong>, so the app survives a server restart.</li>
+    </ul>
+
+    <h2>1) Quick check from seminar 4</h2>
+    <p>
+      Connect to your server in VS Code (Remote-SSH), open a terminal in your repository, and confirm
+      seminar 4's output is in place:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s5-check">Copy</button>
+      </div>
+      <pre><code id="s5-check">cd ~/&lt;repo&gt;
+docker --version &amp;&amp; docker compose version   # from seminar 3
+ls frontend backend CLAUDE.md                 # both apps + dev guidelines
+git status                                    # clean, everything pushed</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        The app should run in dev with its non-AI features working and the smart features still showing
+        placeholders. If not, finish <a href="seminar_4.html" target="_blank" rel="noopener noreferrer">seminar 4</a> first.
+      </p>
+    </div>
+
+    <h2>2) Create the Docker configuration</h2>
+    <p>
+      To go live, each app becomes a <strong>Docker container</strong>. Start Claude Code in your repository
+      and have it write the Docker setup -- but not start anything yet:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">bash</span>
+        <button type="button" class="code-block__copy" data-copy="s5-claude-start">Copy</button>
+      </div>
+      <pre><code id="s5-claude-start">cd ~/&lt;repo&gt;
+claude</code></pre>
+    </div>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-docker-prompt">Copy</button>
+      </div>
+      <pre><code id="s5-docker-prompt">Docker and the Compose plugin are already installed (seminar 3). Create the
+Docker configuration to run this app in production, but do NOT start anything
+yet.
+
+1. backend/Dockerfile -- multi-stage build: a build stage that installs
+   dependencies and builds, then a slim production stage that runs the server on
+   its port.
+2. frontend/Dockerfile -- multi-stage build: build the production bundle, then
+   serve the static files with nginx.
+3. docker-compose.yml in the repository root:
+   - a backend service and a frontend service
+   - a shared network so they can talk to each other
+   - restart: always on both
+   - environment variables read from a .env file (use env_file so the backend
+     gets its configuration from the project .env)
+4. .env.example listing every variable the app needs (empty values + a short
+   comment on each). Add .env to .gitignore if it is not there already.
+5. .dockerignore files so node_modules and secrets never get copied into images.
+
+Use the stack recorded in CLAUDE.md, backend/CLAUDE.md, and frontend/CLAUDE.md.
+Update the project CLAUDE.md and ~/CLAUDE.md with the Docker setup. Do not run
+docker compose yet -- just create the files.</code></pre>
+    </div>
+    <p>
+      You do not have to understand the <code>.env</code> format yet -- let the agent build the real file for
+      you. In the same Claude Code session, paste this:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-env-prompt">Copy</button>
+      </div>
+      <pre><code id="s5-env-prompt">Create the real .env file for this project from .env.example. It must stay
+gitignored and never be committed. Fill it in so the app starts without crashing:
+
+1. For every variable, choose a safe value:
+   - Generate real, strong random values for anything the app itself defines --
+     a session secret, an internal token, a local database password. Use actual
+     random strings, not placeholders like "changeme".
+   - Use sensible local defaults for hosts, ports, URLs and database names, and
+     make them match the service names and ports in docker-compose.yml.
+   - Leave a variable EMPTY only if it is an external credential I must obtain
+     myself (for example a third-party or LLM API key -- we add those in
+     seminar 6). Make sure an empty value is handled gracefully: the app must
+     still boot and run its non-AI features, disabling only the feature that
+     needs that key, never crashing on startup.
+2. If an empty value would crash the app, add a safe default or guard in the code
+   instead, so `docker compose up` always comes up cleanly.
+3. Then print me a short table: for each variable -- what it is for, whether you
+   filled it or left it empty, and for every empty one, EXACTLY where and how I
+   get the real value later (which website, which settings page, what it is
+   called) so I can paste it in.
+
+Do not start any containers yet.</code></pre>
+    </div>
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <code>.env</code> holds your app's configuration and secrets. It is listed in
+        <code>.gitignore</code>, so it stays on the server and is never pushed to GitHub. The variables the
+        agent left empty (like an LLM API key) you fill in later -- it just told you where to get each one.
+      </p>
+    </div>
+
+    <h2>3) Add Traefik and HTTPS</h2>
+    <p>
+      <strong>Traefik</strong> is a reverse proxy: it accepts requests from the internet and routes each to
+      the right container, and it obtains a free HTTPS certificate automatically (Let's Encrypt). In the same
+      Claude Code session:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-traefik-prompt">Copy</button>
+      </div>
+      <pre><code id="s5-traefik-prompt">Add Traefik as a reverse proxy in docker-compose.yml so the app is served over
+HTTPS at my subdomain.
+
+1. Traefik service:
+   - entrypoints: web (port 80) and websecure (port 443)
+   - automatic HTTP -&gt; HTTPS redirect
+   - Let's Encrypt certificates (ACME HTTP challenge), stored in a persisted
+     volume (for example /letsencrypt/acme.json)
+   - provider: docker (discover services via labels)
+2. Add Traefik labels to the frontend and backend services for routing, and
+   remove any host port mappings so they are reachable only through Traefik.
+   Route the frontend and the backend API the way the app expects.
+3. Make sure: every service has restart: always; Docker starts on boot
+   (systemctl enable docker); Traefik shares the network with the app.
+
+Subdomain: &lt;surname&gt;.aibr.cz
+Let's Encrypt email: &lt;your email&gt;
+
+Update the project CLAUDE.md and ~/CLAUDE.md with the Traefik config and routing
+rules. Do not start containers yet -- I will review first.</code></pre>
+    </div>
+    <p>
+      Read the generated <code>docker-compose.yml</code> before continuing -- especially the subdomain and
+      email.
+    </p>
+
+    <h2>4) Launch and verify on your subdomain</h2>
+    <p>Now bring it up and confirm it really works on the public address:</p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-launch-prompt">Copy</button>
+      </div>
+      <pre><code id="s5-launch-prompt">Start everything with docker compose up -d, then verify and fix until it is
+healthy:
+1. All containers are running (docker ps) and none is restart-looping.
+2. Logs are free of errors (docker logs for each service).
+3. https://&lt;surname&gt;.aibr.cz serves the frontend (HTTP 200) and the backend API
+   responds.
+4. HTTP redirects to HTTPS and the certificate is valid.
+5. The app survives a restart: docker compose down &amp;&amp; docker compose up -d.
+
+If anything fails, diagnose from the logs (and check DNS / firewall) and fix it,
+then re-verify. When it is healthy, update the "Deployed applications" section of
+~/CLAUDE.md.</code></pre>
+    </div>
+    <p>
+      Open <code>https://&lt;surname&gt;.aibr.cz</code> in your browser -- your app should load over HTTPS.
+      Then commit the deployment:
+    </p>
+    <div class="code-block">
+      <div class="code-block__header">
+        <span class="code-block__lang">text</span>
+        <button type="button" class="code-block__copy" data-copy="s5-deploy-commit">Copy</button>
+      </div>
+      <pre><code id="s5-deploy-commit">Confirm .env is NOT tracked by git (it is in .gitignore). Then stage the
+deployment files -- both Dockerfiles, docker-compose.yml, any nginx config,
+.dockerignore, .env.example, and the updated CLAUDE.md files -- commit with a
+clear message, and push.</code></pre>
+    </div>
+
+    <div class="callout callout--info">
+      <span class="callout__icon">i</span>
+      <p>
+        <strong>On a real project you would not push from the production server.</strong> Changes would flow
+        the other way: you push to GitHub and a CI/CD pipeline deploys. We build the Docker config on the
+        server and push it because it is simpler for the course -- and we still want it in Git.
+      </p>
+    </div>
+
+    <h2>5) Checkpoint</h2>
+    <p>You are ready for the next seminar when:</p>
+    <ul>
+      <li>Your app is live at <code>https://&lt;surname&gt;.aibr.cz</code> and loads over HTTPS.</li>
+      <li><code>docker ps</code> shows the frontend, backend, and Traefik containers running and stable.</li>
+      <li>HTTP redirects to HTTPS and the certificate is valid.</li>
+      <li>The app survives <code>docker compose down &amp;&amp; docker compose up -d</code>.</li>
+      <li>The Docker and Traefik configuration is committed and pushed; <code>.env</code> is <strong>not</strong> in Git.</li>
+    </ul>
+
+    <div class="callout callout--success">
+      <span class="callout__icon">&#10003;</span>
+      <p>
+        In the next seminar you give the app real intelligence — implementing the <strong>smart
+        features</strong> from your brief through the OpenAI API behind a clean abstraction layer.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function initTabs(root) {
+        var list = root.querySelector(":scope > [role=\"tablist\"]");
+        var panelWrap = root.querySelector(":scope > [data-tab-panels]");
+        if (!list || !panelWrap) return;
+
+        var tabs = Array.prototype.slice.call(list.querySelectorAll(":scope > [role=\"tab\"]"));
+        var panels = Array.prototype.slice.call(panelWrap.querySelectorAll(":scope > [role=\"tabpanel\"]"));
+
+        function activate(name, moveFocus) {
+          tabs.forEach(function (tab) {
+            var selected = tab.getAttribute("data-tab") === name;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && moveFocus) tab.focus();
+          });
+          panels.forEach(function (panel) {
+            if (panel.getAttribute("data-tab-panel") === name) {
+              panel.setAttribute("data-active", "true");
+            } else {
+              panel.removeAttribute("data-active");
+            }
+          });
+        }
+
+        tabs.forEach(function (tab, index) {
+          tab.addEventListener("click", function () {
+            activate(tab.getAttribute("data-tab"), false);
+          });
+          tab.addEventListener("keydown", function (event) {
+            var delta = 0;
+            if (event.key === "ArrowRight") delta = 1;
+            else if (event.key === "ArrowLeft") delta = -1;
+            else if (event.key === "Home") {
+              activate(tabs[0].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else if (event.key === "End") {
+              activate(tabs[tabs.length - 1].getAttribute("data-tab"), true);
+              event.preventDefault();
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            var next = (index + delta + tabs.length) % tabs.length;
+            activate(tabs[next].getAttribute("data-tab"), true);
+          });
+        });
+      }
+
+      function fallbackCopy(text, done) {
+        var textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (error) {
+          /* Clipboard unavailable in this browser; the visible code stays selectable by hand. */
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function initCopyButtons() {
+        var buttons = document.querySelectorAll("[data-copy]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = document.getElementById(button.getAttribute("data-copy"));
+            if (!target) return;
+            var text = target.innerText;
+
+            var markCopied = function () {
+              var original = button.textContent;
+              button.textContent = "Copied!";
+              button.classList.add("is-copied");
+              setTimeout(function () {
+                button.textContent = original;
+                button.classList.remove("is-copied");
+              }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied, function () {
+                fallbackCopy(text, markCopied);
+              });
+            } else {
+              fallbackCopy(text, markCopied);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-tabs]").forEach(initTabs);
+      initCopyButtons();
+    })();
+  </script>
+</body>
+</html>
